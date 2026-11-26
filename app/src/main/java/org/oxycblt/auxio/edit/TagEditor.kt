@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.edit
 
 import android.app.RecoverableSecurityException
@@ -83,9 +82,11 @@ constructor(
     }
 
     /** Non-null when Android 11+ needs the user's permission before this file can be changed. */
-    fun consentFor(song: Song): IntentSender? {
+    private fun consentFor(song: Song): IntentSender? {
         val uri = song.uri
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uri.authority != MediaStore.AUTHORITY) {
+        if (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uri.authority != MediaStore.AUTHORITY
+        ) {
             return null
         }
         val granted =
@@ -106,12 +107,13 @@ constructor(
     suspend fun write(
         song: Song,
         fields: Map<String, List<String>>,
-        cover: ByteArray? = null,
-        coverMime: String? = null,
         askConsent: Boolean = true,
     ): Result =
         withContext(Dispatchers.IO) {
-            if (askConsent) consentFor(song)?.let { return@withContext Result.NeedsConsent(it) }
+            if (askConsent)
+                consentFor(song)?.let {
+                    return@withContext Result.NeedsConsent(it)
+                }
 
             val ext =
                 song.path.name?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
@@ -127,7 +129,7 @@ constructor(
                 input.use { i -> backup.outputStream().use { i.copyTo(it) } }
                 backup.copyTo(work, overwrite = true)
 
-                TagWriter.write(work, fields, cover, coverMime)?.let {
+                TagWriter.write(work, fields)?.let {
                     return@withContext Result.Failed(it)
                 }
 
@@ -148,7 +150,10 @@ constructor(
                 musicRepository.requestIndex(true)
                 Result.Done
             } catch (e: SecurityException) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && e is RecoverableSecurityException) {
+                if (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                        e is RecoverableSecurityException
+                ) {
                     Result.NeedsConsent(e.userAction.actionIntent.intentSender)
                 } else {
                     L.e(e, "No permission to write ${song.uri}")
@@ -189,7 +194,9 @@ constructor(
     override fun onMusicChanges(changes: MusicRepository.Changes) {
         if (!changes.deviceLibrary) return
         val library = musicRepository.library ?: return
-        val fixes = synchronized(pending) { pending.toList() }
+        // One full reindex settles every pending fix: a song that isn't found anymore (moved or
+        // deleted meanwhile) has nothing left to re-link, so don't keep it around.
+        val fixes = synchronized(pending) { pending.toList().also { pending.clear() } }
         if (fixes.isEmpty()) return
 
         val byPath = library.songs.associateBy { it.path.resolve(context) }
@@ -200,7 +207,6 @@ constructor(
         val replacements = HashMap<Music.UID, Song>()
         for (fix in fixes) {
             val edited = byPath[fix.path] ?: continue
-            synchronized(pending) { pending.remove(fix) }
             if (edited.uid == fix.oldUid) continue
             replacements[fix.oldUid] = edited
             for ((playlistUid, order) in fix.playlists) {
@@ -211,7 +217,8 @@ constructor(
         scope.launch {
             for ((playlistUid, order) in rewrites) {
                 val playlist =
-                    musicRepository.library?.playlists?.firstOrNull { it.uid == playlistUid } ?: continue
+                    musicRepository.library?.playlists?.firstOrNull { it.uid == playlistUid }
+                        ?: continue
                 val songs = order.mapNotNull { uid -> replacements[uid] ?: byUid[uid] }
                 L.d("Re-linking edited songs in playlist $playlistUid")
                 runCatching { musicRepository.rewritePlaylist(playlist, songs) }

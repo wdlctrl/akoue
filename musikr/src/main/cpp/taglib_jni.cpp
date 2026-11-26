@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 #include <jni.h>
 #include <string>
 #include "JInputStream.h"
@@ -25,6 +25,7 @@
 #include "util.h"
 
 #include "taglib/fileref.h"
+#include "taglib/tpropertymap.h"
 #include "taglib/flacfile.h"
 #include "taglib/mp4file.h"
 #include "taglib/mp4properties.h"
@@ -322,92 +323,88 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_openNative(JNIEnv *env,
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Tag writing
-// ---------------------------------------------------------------------------------------------
-
-#include "taglib/tpropertymap.h"
-#include "taglib/tvariant.h"
-
-static std::string jstringToStd(JNIEnv *env, jstring jstr) {
-    if (jstr == nullptr) return {};
-    const char *chars = env->GetStringUTFChars(jstr, nullptr);
-    std::string out {chars};
-    env->ReleaseStringUTFChars(jstr, chars);
-    return out;
+/**
+ * Converts a Java string to TagLib through UTF-16. GetStringUTFChars returns JNI "modified UTF-8",
+ * which encodes characters outside the BMP (emoji, for one) as surrogate pairs and would corrupt them.
+ */
+static TagLib::String toTagString(JNIEnv *env, jstring jstr) {
+    if (jstr == nullptr)
+        return {};
+    jsize length = env->GetStringLength(jstr);
+    const jchar *chars = env->GetStringChars(jstr, nullptr);
+    TagLib::ByteVector bytes { reinterpret_cast<const char*>(chars),
+            static_cast<unsigned int>(length * sizeof(jchar)) };
+    env->ReleaseStringChars(jstr, chars);
+    return {bytes, TagLib::String::UTF16LE};
 }
 
 /**
  * Write tags into the file at [jpath] (a plain file, never the original document).
  *
  * keys[i] is replaced by all the strings in values[i]; an empty values[i] removes the tag.
- * If cover is not null it becomes the only front cover. Returns null on success or an error
- * message. The file is re-opened afterwards to make sure it is still readable audio.
+ * Returns null on success or an error message. Nothing is saved if the format can't store one of
+ * the requested keys. The file is re-opened afterwards to make sure it is still readable audio.
  */
 extern "C" JNIEXPORT jstring JNICALL
 Java_org_oxycblt_musikr_metadata_TagLibJNI_writeNative(JNIEnv *env,
         jobject /* this */,
         jstring jpath,
         jobjectArray jkeys,
-        jobjectArray jvalues,
-        jbyteArray jcover,
-        jstring jcoverMime) {
-    std::string path = jstringToStd(env, jpath);
+        jobjectArray jvalues) {
+    std::string path = toTagString(env, jpath).to8Bit(true);
     try {
         {
             TagLib::FileRef ref {path.c_str(), false};
             if (ref.isNull() || ref.file() == nullptr) {
-                return env->NewStringUTF("formato nao suportado para escrita");
+                return env->NewStringUTF("formato não suportado para escrita");
             }
             TagLib::File *file = ref.file();
             TagLib::PropertyMap props = file->properties();
+            TagLib::StringList requested;
 
             jsize count = env->GetArrayLength(jkeys);
             for (jsize i = 0; i < count; i++) {
                 auto jkey = (jstring) env->GetObjectArrayElement(jkeys, i);
                 auto jvals = (jobjectArray) env->GetObjectArrayElement(jvalues, i);
-                TagLib::String key {jstringToStd(env, jkey), TagLib::String::UTF8};
+                TagLib::String key = toTagString(env, jkey);
                 TagLib::StringList list;
                 jsize n = env->GetArrayLength(jvals);
                 for (jsize j = 0; j < n; j++) {
                     auto jv = (jstring) env->GetObjectArrayElement(jvals, j);
-                    list.append(TagLib::String {jstringToStd(env, jv), TagLib::String::UTF8});
+                    list.append(toTagString(env, jv));
                     env->DeleteLocalRef(jv);
                 }
                 props.erase(key);
-                if (!list.isEmpty()) props.insert(key, list);
+                if (!list.isEmpty()) {
+                    props.insert(key, list);
+                    requested.append(key);
+                }
                 env->DeleteLocalRef(jkey);
                 env->DeleteLocalRef(jvals);
             }
 
+            // Fields that were already in the file and can't round-trip are TagLib's business;
+            // only the ones the user asked for count as a failure.
             TagLib::PropertyMap rejected = file->setProperties(props);
-            if (!rejected.isEmpty()) {
-                LOGD("Some properties were not supported by %s: %s", path.c_str(),
-                        rejected.toString().toCString(true));
+            TagLib::StringList refused;
+            for (const auto &key : requested) {
+                if (rejected.contains(key)) refused.append(key);
             }
-
-            if (jcover != nullptr) {
-                jsize size = env->GetArrayLength(jcover);
-                jbyte *bytes = env->GetByteArrayElements(jcover, nullptr);
-                TagLib::ByteVector data {reinterpret_cast<const char *>(bytes),
-                        static_cast<unsigned int>(size)};
-                env->ReleaseByteArrayElements(jcover, bytes, JNI_ABORT);
-                TagLib::VariantMap picture;
-                picture["data"] = data;
-                picture["mimeType"] = TagLib::String {jstringToStd(env, jcoverMime), TagLib::String::UTF8};
-                picture["pictureType"] = TagLib::String {"Front Cover"};
-                picture["description"] = TagLib::String {""};
-                file->setComplexProperties("PICTURE", {picture});
+            if (!refused.isEmpty()) {
+                // TagLib reads a plain char* as Latin-1, so mark the literal as UTF-8.
+                TagLib::String message = TagLib::String("este formato não aceita: ", TagLib::String::UTF8) +
+                refused.toString(", ");
+                return env->NewStringUTF(message.toCString(true));
             }
 
             if (!file->save()) {
-                return env->NewStringUTF("o TagLib nao conseguiu salvar o arquivo");
+                return env->NewStringUTF("o TagLib não conseguiu salvar o arquivo");
             }
         }
 
         TagLib::FileRef check {path.c_str(), true, TagLib::AudioProperties::Fast};
         if (check.isNull() || check.audioProperties() == nullptr) {
-            return env->NewStringUTF("o arquivo ficou ilegivel depois de gravar");
+            return env->NewStringUTF("o arquivo ficou ilegível depois de gravar");
         }
         return nullptr;
     } catch (std::exception &e) {

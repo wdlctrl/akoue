@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.animation.AnimatedVisibility
@@ -26,13 +25,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -67,23 +66,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 
-/**
- * Generic bottom drawer: dimmed backdrop + rounded sheet sliding from the bottom, like the
- * prototype's playlist drawer.
- */
+/** Bottom drawer: dimmed backdrop and a rounded sheet that slides up. */
 @Composable
 fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     AnimatedVisibility(visible, enter = fadeIn(tween(250)), exit = fadeOut(tween(200))) {
         Box(
             Modifier.fillMaxSize()
-                .background(Color(0xC7000000))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .background(Z.Scrim)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
         )
     }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -98,9 +99,12 @@ fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable (
                 Modifier.fillMaxWidth()
                     .heightIn(max = maxSheet)
                     .background(Z.Sheet, shape)
-                    .border(1.dp, Color(0xFF26262A), shape)
+                    .border(1.dp, Z.SheetBorder, shape)
                     // swallow clicks so they don't hit the backdrop
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {}
                     .navigationBarsPadding()
                     .imePadding()
                     .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
@@ -117,9 +121,7 @@ fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable (
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Add-to-playlist drawer (1 tap add, inline create)
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun PlaylistDrawerContent(
@@ -153,10 +155,17 @@ fun PlaylistDrawerContent(
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Text("[fechar]", style = mono(12, Z.Zinc500), modifier = Modifier.combinedClickableCompat(onClose).padding(4.dp))
+        Text(
+            "[fechar]",
+            style = mono(12, Z.Zinc500),
+            modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
+        )
     }
 
-    Row(Modifier.padding(top = 12.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.padding(top = 12.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val shape = RoundedCornerShape(12.dp)
         Box(
             Modifier.weight(1f)
@@ -165,16 +174,21 @@ fun PlaylistDrawerContent(
                 .padding(horizontal = 14.dp, vertical = 11.dp),
         ) {
             if (name.isEmpty()) {
-                Text("+ nova playlist (ex: Foco Noturno)...", style = mono(12, Z.Zinc600), maxLines = 1)
+                Text(
+                    "+ nova playlist (ex: Foco Noturno)...",
+                    style = mono(12, Z.Zinc600),
+                    maxLines = 1,
+                )
             }
             BasicTextField(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
                 textStyle = mono(12, Z.White),
-                cursorBrush = SolidColor(Z.GreenLight),
+                cursorBrush = SolidColor(Z.AccentLight),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name.trim()) }),
+                keyboardActions =
+                    KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name.trim()) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
@@ -184,7 +198,7 @@ fun PlaylistDrawerContent(
             style = mono(12, Z.Bg, FontWeight.Medium),
             modifier =
                 Modifier.background(Z.White, shape)
-                    .combinedClickableCompat { if (name.isNotBlank()) onCreate(name.trim()) }
+                    .clickable { if (name.isNotBlank()) onCreate(name.trim()) }
                     .padding(horizontal = 14.dp, vertical = 11.dp),
         )
     }
@@ -198,17 +212,22 @@ fun PlaylistDrawerContent(
                     Modifier.fillMaxWidth()
                         .background(Z.Zinc900.copy(alpha = 0.7f), shape)
                         .border(1.dp, Z.Zinc800.copy(alpha = 0.8f), shape)
-                        .combinedClickableCompat { onAssign(pl) }
+                        .clickable { onAssign(pl) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(pl.label(context), style = sans(14, Z.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            pl.label(context),
+                            style = sans(14, Z.White),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                         Text(plural(pl.songs.size, "faixa", "faixas"), style = mono(11, Z.Zinc500))
                     }
                     Text(
                         if (already) "[salva ✓]" else "+ add",
-                        style = mono(12, if (already) Z.GreenLight else Z.Zinc400),
+                        style = mono(12, if (already) Z.AccentLight else Z.Zinc400),
                     )
                 }
             }
@@ -216,9 +235,7 @@ fun PlaylistDrawerContent(
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Playlist actions (long press on a playlist)
-// ---------------------------------------------------------------------------------------------
 
 sealed interface PlaylistAction {
     data object Play : PlaylistAction
@@ -246,7 +263,12 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
     var absolute by remember { mutableStateOf(false) }
     var windows by remember { mutableStateOf(false) }
 
-    Text(playlist.label(context), style = sans(18, Z.White, FontWeight.Light), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+        playlist.label(context),
+        style = sans(18, Z.White, FontWeight.Light),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
     Text(
         "${plural(playlist.songs.size, "faixa", "faixas")} • ${formatTime(playlist.durationMs)}",
         style = mono(11, Z.Zinc500),
@@ -263,7 +285,7 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
                 MenuItem("renomear") { mode = "rename" }
                 MenuItem("exportar .m3u") { mode = "export" }
                 MenuItem("substituir por .m3u importado") { onAction(PlaylistAction.ImportInto) }
-                MenuItem("excluir", color = Color(0xFFF87171)) { mode = "delete" }
+                MenuItem("excluir", color = Z.DangerText) { mode = "delete" }
             }
         "rename" -> {
             val shape = RoundedCornerShape(12.dp)
@@ -272,11 +294,11 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
                 onValueChange = { name = it },
                 singleLine = true,
                 textStyle = mono(13, Z.White),
-                cursorBrush = SolidColor(Z.GreenLight),
+                cursorBrush = SolidColor(Z.AccentLight),
                 modifier =
                     Modifier.fillMaxWidth()
                         .background(Z.Zinc950, shape)
-                        .border(1.dp, Z.Green, shape)
+                        .border(1.dp, Z.Accent, shape)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
             )
             ConfirmRow("salvar", enabled = name.isNotBlank(), onCancel = { mode = "menu" }) {
@@ -309,7 +331,7 @@ fun MenuItem(text: String, color: Color = Z.Zinc100, onClick: () -> Unit) {
         style = sans(15, color),
         modifier =
             Modifier.fillMaxWidth()
-                .combinedClickableCompat(onClick)
+                .clickable(onClick = onClick)
                 .padding(vertical = 12.dp, horizontal = 4.dp),
     )
 }
@@ -317,7 +339,7 @@ fun MenuItem(text: String, color: Color = Z.Zinc100, onClick: () -> Unit) {
 @Composable
 fun ToggleLine(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().combinedClickableCompat { onChange(!checked) }.padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CheckBox(checked)
@@ -338,7 +360,11 @@ fun ConfirmRow(
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("cancelar", style = mono(12, Z.Zinc400), modifier = Modifier.combinedClickableCompat(onCancel).padding(12.dp))
+        Text(
+            "cancelar",
+            style = mono(12, Z.Zinc400),
+            modifier = Modifier.clickable(onClick = onCancel).padding(12.dp),
+        )
         Text(
             label,
             style = mono(12, if (danger) Z.White else Z.Bg, FontWeight.Medium),
@@ -346,28 +372,31 @@ fun ConfirmRow(
                 Modifier.background(
                         when {
                             !enabled -> Z.Zinc700
-                            danger -> Color(0xFFDC2626)
-                            else -> Z.Green
+                            danger -> Z.Danger
+                            else -> Z.Accent
                         },
                         RoundedCornerShape(12.dp),
                     )
-                    .combinedClickableCompat { if (enabled) onConfirm() }
+                    .clickable { if (enabled) onConfirm() }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
         )
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Remove-from-playlist confirmation
-// ---------------------------------------------------------------------------------------------
 
 @Composable
-fun RemoveFromPlaylistContent(song: Song, playlist: Playlist, onCancel: () -> Unit, onConfirm: () -> Unit) {
+fun RemoveFromPlaylistContent(
+    song: Song,
+    playlist: Playlist,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
     val context = LocalContext.current
     val occurrences = playlist.songs.count { it == song }
     Text("Remover da playlist", style = sans(14, Z.White, FontWeight.Medium))
     Text(
-        "${song.label(context)} — ${song.artistLabel(context)}",
+        song.fullLabel(context),
         style = mono(12, Z.Zinc400),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -384,9 +413,7 @@ fun RemoveFromPlaylistContent(song: Song, playlist: Playlist, onCancel: () -> Un
     ConfirmRow("remover", danger = true, onCancel = onCancel, onConfirm = onConfirm)
 }
 
-// ---------------------------------------------------------------------------------------------
 // Batch curation floating bar
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQueue: () -> Unit) {
@@ -402,27 +429,36 @@ fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQ
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                "$n faixa${if (n == 1) "" else "s"} selecionada${if (n == 1) "" else "s"}",
+                if (n == 1) "1 faixa selecionada" else "${formatCount(n)} faixas selecionadas",
                 style = sans(12, Z.White, FontWeight.Medium),
             )
             Text("curadoria rápida", style = mono(11, Z.Zinc400))
         }
-        Text("cancelar", style = mono(12, Z.Zinc400), modifier = Modifier.combinedClickableCompat(onCancel).padding(8.dp))
-        Text("fila", style = mono(12, if (n > 0) Z.Zinc200 else Z.Zinc600), modifier = Modifier.combinedClickableCompat { if (n > 0) onQueue() }.padding(8.dp))
+        Text(
+            "cancelar",
+            style = mono(12, Z.Zinc400),
+            modifier = Modifier.clickable(onClick = onCancel).padding(8.dp),
+        )
+        Text(
+            "fila",
+            style = mono(12, if (n > 0) Z.Zinc200 else Z.Zinc600),
+            modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
+        )
         Text(
             "+ salvar em playlist",
-            style = sans(12, Color.Black, FontWeight.Medium),
+            style = sans(12, Z.Bg, FontWeight.Medium),
             modifier =
-                Modifier.background(if (n > 0) Z.Green else Z.Green.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                    .combinedClickableCompat { if (n > 0) onSave() }
+                Modifier.background(
+                        if (n > 0) Z.Accent else Z.Accent.copy(alpha = 0.4f),
+                        RoundedCornerShape(12.dp),
+                    )
+                    .clickable { if (n > 0) onSave() }
                     .padding(horizontal = 14.dp, vertical = 9.dp),
         )
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Toast
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
@@ -431,24 +467,34 @@ fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
         if (toast != null) {
             visible = toast
             // Give the user time to reach an action like "desfazer".
-            kotlinx.coroutines.delay(if (toast.action != null) 4500 else 2200)
+            delay(if (toast.action != null) 4500 else 2200)
             if (visible == toast) visible = null
         }
     }
     // Keep the last toast around during the fade out.
     var last by remember { mutableStateOf<Toast?>(null) }
     if (visible != null) last = visible
-    AnimatedVisibility(visible != null, modifier = modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+    AnimatedVisibility(
+        visible != null,
+        modifier = modifier,
+        enter = fadeIn(tween(200)),
+        exit = fadeOut(tween(200)),
+    ) {
         val shown = last
         val shape = RoundedCornerShape(50)
         Row(
             Modifier.padding(horizontal = 16.dp)
                 .background(Z.Zinc900.copy(alpha = 0.95f), shape)
                 .border(1.dp, Z.Zinc700, shape)
-                .padding(start = 16.dp, end = if (shown?.action != null) 6.dp else 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(
+                    start = 16.dp,
+                    end = if (shown?.action != null) 6.dp else 16.dp,
+                    top = 8.dp,
+                    bottom = 8.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(8.dp).background(Z.GreenLight, RoundedCornerShape(50)))
+            Box(Modifier.size(8.dp).background(Z.AccentLight, RoundedCornerShape(50)))
             Text(
                 shown?.message ?: "",
                 style = mono(12, Z.White),
@@ -461,11 +507,11 @@ fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
             if (action != null && onAction != null) {
                 Text(
                     "[$action]",
-                    style = mono(12, Z.GreenLight, FontWeight.Medium),
+                    style = mono(12, Z.AccentLight, FontWeight.Medium),
                     modifier =
                         Modifier.padding(start = 6.dp)
                             .clip(RoundedCornerShape(50))
-                            .combinedClickableCompat {
+                            .clickable {
                                 visible = null
                                 onAction()
                             }

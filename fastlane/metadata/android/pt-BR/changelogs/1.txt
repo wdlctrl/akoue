@@ -1,0 +1,7 @@
+Primeira versão do akoue.
+
+- Interface nova: tela preta, tipografia grande, tela inicial panorâmica (faixas, álbuns, artistas, gêneros, playlists, pastas)
+- Filtro na parte de baixo da tela, ao alcance do polegar
+- Edição de tags, contagem de reproduções e faixas ocultas
+- Cores de destaque, capas quadradas ou redondas, abas configuráveis
+- Baseado no Auxio 4.1.5

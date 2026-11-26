@@ -15,11 +15,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,16 +53,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
+import org.oxycblt.musikr.Album
+import org.oxycblt.musikr.Artist
+import org.oxycblt.musikr.Genre
+import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 
 enum class HomeTab(val title: String) {
@@ -77,10 +85,10 @@ enum class HomeTab(val title: String) {
 /** Actions the home screen needs from the outside world (ViewModels). */
 class HomeActions(
     val playSong: (Song, List<Song>) -> Unit,
-    val playAlbum: (org.oxycblt.musikr.Album) -> Unit,
-    val playArtist: (org.oxycblt.musikr.Artist) -> Unit,
-    val playGenre: (org.oxycblt.musikr.Genre) -> Unit,
-    val playPlaylist: (org.oxycblt.musikr.Playlist) -> Unit,
+    val playAlbum: (Album) -> Unit,
+    val playArtist: (Artist) -> Unit,
+    val playGenre: (Genre) -> Unit,
+    val playPlaylist: (Playlist) -> Unit,
     val importPlaylist: () -> Unit,
     val createPlaylist: () -> Unit,
     val songMenu: (Song) -> Unit,
@@ -111,13 +119,22 @@ fun HomeScreen(
         ) {
             Box(
                 Modifier.size(6.dp)
-                    .background(if (indexingLabel == null) Z.Green else Z.Amber, RoundedCornerShape(50)),
+                    .background(
+                        if (indexingLabel == null) Z.Accent else Z.Amber,
+                        RoundedCornerShape(50),
+                    ),
             )
             ConsoleLabel(
                 indexingLabel ?: "INDEX: ${formatCount(snapshot.totalSongs)} FAIXAS",
                 Modifier.padding(start = 8.dp).weight(1f),
             )
-            IconBtn(Icons.Settings, onClick = { app.push(Route.Settings) }, size = 32, iconSize = 18, tint = Z.Zinc500)
+            IconBtn(
+                Icons.Settings,
+                onClick = { app.push(Route.Settings) },
+                size = 32,
+                iconSize = 18,
+                tint = Z.Zinc500,
+            )
         }
 
         PanoramaHeader(
@@ -162,7 +179,7 @@ fun HomeScreen(
                             style = mono(11, Z.Bg, FontWeight.Medium),
                             modifier =
                                 Modifier.background(Z.White, RoundedCornerShape(8.dp))
-                                    .combinedClickableCompat(actions.createPlaylist)
+                                    .clickable(onClick = actions.createPlaylist)
                                     .padding(horizontal = 12.dp, vertical = 5.dp),
                         )
                     }
@@ -181,15 +198,27 @@ fun HomeScreen(
                 HomeTab.TRACKS -> TracksPage(filtered, currentSong, actions)
                 HomeTab.ALBUMS ->
                     SimpleList(filtered.albums, emptyText = emptyText(filtered.query, "álbum")) {
-                        AlbumRow(it, onClick = { app.push(Route.AlbumDetail(it)) }, onPlay = { actions.playAlbum(it) })
+                        AlbumRow(
+                            it,
+                            onClick = { app.push(Route.AlbumDetail(it)) },
+                            onPlay = { actions.playAlbum(it) },
+                        )
                     }
                 HomeTab.ARTISTS ->
                     SimpleList(filtered.artists, emptyText = emptyText(filtered.query, "artista")) {
-                        ArtistRow(it, onClick = { app.push(Route.ArtistDetail(it)) }, onPlay = { actions.playArtist(it) })
+                        ArtistRow(
+                            it,
+                            onClick = { app.push(Route.ArtistDetail(it)) },
+                            onPlay = { actions.playArtist(it) },
+                        )
                     }
                 HomeTab.GENRES ->
                     SimpleList(filtered.genres, emptyText = emptyText(filtered.query, "gênero")) {
-                        GenreRow(it, onClick = { app.push(Route.GenreDetail(it)) }, onPlay = { actions.playGenre(it) })
+                        GenreRow(
+                            it,
+                            onClick = { app.push(Route.GenreDetail(it)) },
+                            onPlay = { actions.playGenre(it) },
+                        )
                     }
                 HomeTab.PLAYLISTS ->
                     SimpleList(
@@ -197,7 +226,8 @@ fun HomeScreen(
                         spacing = 10,
                         horizontal = 20,
                         emptyText =
-                            if (filtered.query.isEmpty()) "nenhuma playlist ainda.\ncrie uma ou importe um .m3u"
+                            if (filtered.query.isEmpty())
+                                "nenhuma playlist ainda.\ncrie uma ou importe um .m3u"
                             else emptyText(filtered.query, "playlist"),
                     ) {
                         PlaylistCard(
@@ -208,13 +238,18 @@ fun HomeScreen(
                         )
                     }
                 HomeTab.FOLDERS ->
-                    SimpleList(filtered.folders, spacing = 8, horizontal = 20, emptyText = emptyText(filtered.query, "pasta")) {
+                    SimpleList(
+                        filtered.folders,
+                        spacing = 8,
+                        horizontal = 20,
+                        emptyText = emptyText(filtered.query, "pasta"),
+                    ) {
                         FolderRow(it) { app.push(Route.FolderDetail(it.key)) }
                     }
             }
         }
 
-        // Filter in the thumb zone, right above the mini player (brand manual, section 5).
+        // Filter in the thumb zone, right above the mini player.
         ConsoleSearch(query, onQuery, snapshot.totalSongs)
     }
 }
@@ -245,7 +280,7 @@ private fun counterFor(tab: HomeTab, snap: LibrarySnapshot, f: FilteredLibrary):
 @Composable
 private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: HomeActions) {
     val app = LocalAppState.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     if (filtered.songs.isEmpty()) {
         EmptyState(emptyText(filtered.query, "faixa"))
         return
@@ -276,7 +311,9 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
                 onLongClick = {
                     if (app.batchMode) app.toggleSelected(song) else actions.songMenu(song)
                 },
-                onAdd = { app.openDrawerFor(song, "${song.label(context)} — ${song.artistLabel(context)}") },
+                onAdd = {
+                    app.openDrawerFor(song, song.fullLabel(context))
+                },
             )
             HorizontalDivider(color = Z.Zinc900.copy(alpha = 0.6f), thickness = 1.dp)
         }
@@ -297,7 +334,8 @@ fun <T> SimpleList(
     }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = horizontal.dp, end = horizontal.dp, top = 4.dp, bottom = 72.dp),
+        contentPadding =
+            PaddingValues(start = horizontal.dp, end = horizontal.dp, top = 4.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(spacing.dp),
     ) {
         items(items) { row(it) }
@@ -307,13 +345,15 @@ fun <T> SimpleList(
 @Composable
 fun EmptyState(text: String) {
     Box(Modifier.fillMaxSize().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
-        Text(text, style = mono(13, Z.Zinc500), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(
+            text,
+            style = mono(13, Z.Zinc500),
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Console search: "> filtrar 1.500 faixas, artistas..."  [ESC]
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) {
@@ -328,17 +368,25 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(">", style = mono(14, Z.GreenLight, FontWeight.Medium), modifier = Modifier.padding(end = 8.dp))
+        Text(
+            ">",
+            style = mono(14, Z.AccentLight, FontWeight.Medium),
+            modifier = Modifier.padding(end = 8.dp),
+        )
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
-                Text("filtrar ${formatCount(total)} faixas, artistas...", style = mono(14, Z.Zinc600), maxLines = 1)
+                Text(
+                    "filtrar ${formatCount(total)} faixas, artistas...",
+                    style = mono(14, Z.Zinc600),
+                    maxLines = 1,
+                )
             }
             BasicTextField(
                 value = query,
                 onValueChange = onQuery,
                 singleLine = true,
                 textStyle = mono(14, Z.White),
-                cursorBrush = SolidColor(Z.GreenLight),
+                cursorBrush = SolidColor(Z.AccentLight),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             )
@@ -348,7 +396,7 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
                 "[ESC]",
                 style = mono(11, Z.Zinc500),
                 modifier =
-                    Modifier.padding(start = 6.dp).combinedClickableCompat {
+                    Modifier.padding(start = 6.dp).clickable {
                         onQuery("")
                         focus.clearFocus()
                     },
@@ -357,14 +405,18 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Zune panorama header: giant thin titles that slide with the pager, next one peeking in grey.
-// ---------------------------------------------------------------------------------------------
+// Panorama header: giant thin titles that slide with the pager, the next one peeking in grey.
 
 @Composable
-private fun PanoramaHeader(titles: List<String>, page: Int, offset: Float, onSelect: (Int) -> Unit) {
+private fun PanoramaHeader(
+    titles: List<String>,
+    page: Int,
+    offset: Float,
+    onSelect: (Int) -> Unit,
+) {
     // Keyed on the titles: tabs can be hidden or reordered in settings.
-    val widths = remember(titles) { mutableStateListOf<Int>().apply { repeat(titles.size) { add(0) } } }
+    val widths =
+        remember(titles) { mutableStateListOf<Int>().apply { repeat(titles.size) { add(0) } } }
     // Scroll position = sum of widths of the titles before the (fractional) current page.
     val position = page + offset
     val base = position.toInt().coerceIn(0, titles.lastIndex)
@@ -374,9 +426,12 @@ private fun PanoramaHeader(titles: List<String>, page: Int, offset: Float, onSel
     if (base < titles.size) shift += widths[base] * frac
 
     Box(Modifier.fillMaxWidth().padding(start = 20.dp, top = 2.dp, bottom = 10.dp)) {
-        Row(Modifier.graphicsLayer { translationX = -shift }.wrapContentWidth(Alignment.Start, unbounded = true)) {
+        Row(
+            Modifier.graphicsLayer { translationX = -shift }
+                .wrapContentWidth(Alignment.Start, unbounded = true),
+        ) {
             titles.forEachIndexed { i, title ->
-                val distance = kotlin.math.abs(position - i).coerceAtMost(1f)
+                val distance = abs(position - i).coerceAtMost(1f)
                 Text(
                     title,
                     fontFamily = Inter,
@@ -386,16 +441,13 @@ private fun PanoramaHeader(titles: List<String>, page: Int, offset: Float, onSel
                     lineHeight = 53.sp,
                     maxLines = 1,
                     softWrap = false,
-                    color = lerpColor(Z.White, Z.Zinc700, distance),
+                    color = lerp(Z.White, Z.Zinc700, distance),
                     modifier =
                         Modifier.onSizeChanged { widths[i] = it.width }
                             .padding(end = 28.dp)
-                            .combinedClickableCompat { onSelect(i) },
+                            .clickable { onSelect(i) },
                 )
             }
         }
     }
 }
-
-private fun lerpColor(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color, t: Float) =
-    androidx.compose.ui.graphics.lerp(a, b, t)

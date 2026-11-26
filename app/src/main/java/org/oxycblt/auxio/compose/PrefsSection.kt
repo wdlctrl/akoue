@@ -15,15 +15,16 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -73,7 +73,8 @@ class LibraryPrefsViewModel @Inject constructor(@ApplicationContext private val 
     private fun read() =
         LibraryPrefsState(
             intelligentSorting = prefs.getBoolean(sortKey, true),
-            coverMode = CoverMode.fromIntCode(prefs.getInt(coverKey, Int.MIN_VALUE)) ?: CoverMode.BALANCED,
+            coverMode =
+                CoverMode.fromIntCode(prefs.getInt(coverKey, Int.MIN_VALUE)) ?: CoverMode.BALANCED,
         )
 
     fun setIntelligentSorting(value: Boolean) {
@@ -111,9 +112,13 @@ private val CoverMode.hint: String
         }
 
 /** Appearance + library preferences, shown below the source settings. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PrefsSection(state: LibraryPrefsState, onSorting: (Boolean) -> Unit, onCoverMode: (CoverMode) -> Unit) {
+fun PrefsSection(
+    state: LibraryPrefsState,
+    onSorting: (Boolean) -> Unit,
+    onCoverMode: (CoverMode) -> Unit,
+) {
     Column {
         // --- Appearance ---
         Spacer(Modifier.height(28.dp))
@@ -131,7 +136,7 @@ fun PrefsSection(state: LibraryPrefsState, onSorting: (Boolean) -> Unit, onCover
                             .border(2.dp, if (selected) Z.White else Z.Zinc800, CircleShape)
                             .padding(5.dp)
                             .background(accent.main, CircleShape)
-                            .combinedClickableCompat { UiPrefs.chooseAccent(accent) },
+                            .clickable { UiPrefs.chooseAccent(accent) },
                     )
                     Text(
                         accent.label,
@@ -163,16 +168,21 @@ fun PrefsSection(state: LibraryPrefsState, onSorting: (Boolean) -> Unit, onCover
         tabs.forEachIndexed { i, entry ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
-                    ToggleLine(entry.tab.title, entry.visible) { UiPrefs.setTabVisible(entry.tab, it) }
+                    ToggleLine(entry.tab.title, entry.visible) {
+                        UiPrefs.setTabVisible(entry.tab, it)
+                    }
                 }
                 ConsoleButton(
                     "↑",
                     onClick = { UiPrefs.moveTab(entry.tab, -1) },
                     modifier = Modifier.padding(end = 6.dp),
-                    active = false,
                     enabled = i > 0,
                 )
-                ConsoleButton("↓", onClick = { UiPrefs.moveTab(entry.tab, +1) }, enabled = i < tabs.lastIndex)
+                ConsoleButton(
+                    "↓",
+                    onClick = { UiPrefs.moveTab(entry.tab, +1) },
+                    enabled = i < tabs.lastIndex,
+                )
             }
         }
 
@@ -190,8 +200,13 @@ fun PrefsSection(state: LibraryPrefsState, onSorting: (Boolean) -> Unit, onCover
         Spacer(Modifier.height(18.dp))
         Text("qualidade das capas", style = sans(14, Z.Zinc200))
         Spacer(Modifier.height(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CoverMode.entries.forEach { mode -> Chip(mode.label, state.coverMode == mode) { onCoverMode(mode) } }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CoverMode.entries.forEach { mode ->
+                Chip(mode.label, state.coverMode == mode) { onCoverMode(mode) }
+            }
         }
         Text(
             state.coverMode.hint + " Mudar reescaneia a biblioteca.",
@@ -199,19 +214,4 @@ fun PrefsSection(state: LibraryPrefsState, onSorting: (Boolean) -> Unit, onCover
             modifier = Modifier.padding(top = 8.dp),
         )
     }
-}
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Text(
-        text,
-        style = mono(12, if (selected) Z.Bg else Z.Zinc300, FontWeight.Medium),
-        modifier =
-            Modifier.clip(shape)
-                .background(if (selected) Z.White else Z.Zinc900, shape)
-                .border(1.dp, if (selected) Z.White else Z.Zinc800, shape)
-                .combinedClickableCompat(onClick)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-    )
 }

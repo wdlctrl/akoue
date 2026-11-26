@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.content.Context
@@ -23,7 +22,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.text.Normalizer
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -39,19 +37,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.list.ListSettings
 import org.oxycblt.auxio.music.MusicRepository
-import org.oxycblt.auxio.stats.PlayStat
-import org.oxycblt.auxio.stats.PlayStats
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
+import org.oxycblt.auxio.stats.PlayStat
+import org.oxycblt.auxio.stats.PlayStats
 import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.Artist
 import org.oxycblt.musikr.Genre
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
-import org.oxycblt.musikr.fs.Path
+import timber.log.Timber as L
 
 /** A directory that directly contains at least one song. */
-data class Folder(val path: Path, val name: String, val fullPath: String, val songs: List<Song>) {
+data class Folder(val name: String, val fullPath: String, val songs: List<Song>) {
     val key: String
         get() = fullPath
 }
@@ -67,7 +65,6 @@ data class LibrarySnapshot(
     val searchKeys: Map<Song, String> = emptyMap(),
     /** Songs removed from the library by the user (still on disk). */
     val hidden: Set<Song> = emptySet(),
-    val loaded: Boolean = false,
 ) {
     val totalSongs: Int
         get() = songs.size
@@ -75,12 +72,12 @@ data class LibrarySnapshot(
 
 /** The library after the console filter is applied. */
 data class FilteredLibrary(
-    val query: String,
-    val songs: List<Song>,
-    val albums: List<Album>,
-    val artists: List<Artist>,
-    val playlists: List<Playlist>,
-    val folders: List<Folder>,
+    val query: String = "",
+    val songs: List<Song> = emptyList(),
+    val albums: List<Album> = emptyList(),
+    val artists: List<Artist> = emptyList(),
+    val playlists: List<Playlist> = emptyList(),
+    val folders: List<Folder> = emptyList(),
     val genres: List<Genre> = emptyList(),
 )
 
@@ -115,7 +112,7 @@ constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
-                FilteredLibrary("", emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
+                FilteredLibrary(),
             )
 
     /** Play counts of the songs in the current library. */
@@ -149,7 +146,11 @@ constructor(
     fun restorePlaylist(playlist: Playlist, songs: List<Song>) {
         viewModelScope.launch(Dispatchers.IO) {
             // The playlist may have been deleted in the meantime; nothing to restore then.
-            runCatching { musicRepository.rewritePlaylist(playlist, songs) }
+            val current =
+                musicRepository.library?.playlists?.firstOrNull { it.uid == playlist.uid }
+                    ?: return@launch
+            runCatching { musicRepository.rewritePlaylist(current, songs) }
+                .onFailure { L.e(it, "Unable to restore playlist ${playlist.uid}") }
         }
     }
 
@@ -166,34 +167,43 @@ constructor(
     private fun rebuild() {
         val library = musicRepository.library ?: return
         rebuildJob?.cancel()
-        rebuildJob = viewModelScope.launch(Dispatchers.Default) {
-            val hiddenList = hiddenSongs.entries.value
-            val hidden = library.songs.filterTo(HashSet()) { hiddenSongs.isHidden(it, hiddenList) }
-            val songs = listSettings.songSort.songs(library.songs.visible(hidden))
-            val albums =
-                listSettings.albumSort.albums(library.albums.filter { a -> a.songs.any { it !in hidden } })
-            val artists =
-                listSettings.artistSort.artists(library.artists.filter { a -> a.songs.any { it !in hidden } })
-            val playlists = listSettings.playlistSort.playlists(library.playlists)
-            val genres =
-                listSettings.genreSort.genres(library.genres.filter { g -> g.songs.any { it !in hidden } })
+        rebuildJob =
+            viewModelScope.launch(Dispatchers.Default) {
+                val hiddenList = hiddenSongs.entries.value
+                val hidden =
+                    library.songs.filterTo(HashSet()) { hiddenSongs.isHidden(it, hiddenList) }
+                val songs = listSettings.songSort.songs(library.songs.visible(hidden))
+                val albums =
+                    listSettings.albumSort.albums(
+                        library.albums.filter { a -> a.songs.any { it !in hidden } },
+                    )
+                val artists =
+                    listSettings.artistSort.artists(
+                        library.artists.filter { a -> a.songs.any { it !in hidden } },
+                    )
+                val playlists = listSettings.playlistSort.playlists(library.playlists)
+                val genres =
+                    listSettings.genreSort.genres(
+                        library.genres.filter { g -> g.songs.any { it !in hidden } },
+                    )
 
-            val folders =
-                songs
-                    .groupBy { it.path.directory }
-                    .map { (dir, dirSongs) ->
-                        val full = dir.resolve(context)
-                        Folder(
-                            path = dir,
-                            name = dir.name ?: full,
-                            fullPath = full,
-                            songs = dirSongs.sortedWith(compareBy({ it.disc?.number }, { it.track })),
-                        )
-                    }
-                    .sortedBy { it.fullPath.lowercase() }
+                val folders =
+                    songs
+                        .groupBy { it.path.directory }
+                        .map { (dir, dirSongs) ->
+                            val full = dir.resolve(context)
+                            Folder(
+                                name = dir.name ?: full,
+                                fullPath = full,
+                                songs =
+                                    dirSongs.sortedWith(
+                                        compareBy({ it.disc?.number }, { it.track }),
+                                    ),
+                            )
+                        }
+                        .sortedBy { it.fullPath.lowercase() }
 
-            val keys =
-                songs.associateWith { song ->
+                val keys = songs.associateWith { song ->
                     normalize(
                         buildString {
                             append(song.name.resolve(context))
@@ -209,10 +219,19 @@ constructor(
                     )
                 }
 
-            ensureActive()
-            _snapshot.value =
-                LibrarySnapshot(songs, albums, artists, playlists, folders, genres, keys, hidden, loaded = true)
-        }
+                ensureActive()
+                _snapshot.value =
+                    LibrarySnapshot(
+                        songs,
+                        albums,
+                        artists,
+                        playlists,
+                        folders,
+                        genres,
+                        keys,
+                        hidden,
+                    )
+            }
     }
 
     private fun filter(snap: LibrarySnapshot, rawQuery: String): FilteredLibrary {
@@ -249,10 +268,5 @@ constructor(
         )
     }
 
-    private fun normalize(s: String) =
-        Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(DIACRITICS, "")
-
-    private companion object {
-        val DIACRITICS = Regex("\\p{Mn}+")
-    }
+    private fun normalize(s: String) = s.foldAccents()
 }

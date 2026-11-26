@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.stats
 
 import android.os.SystemClock
@@ -71,8 +70,12 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
 
     override fun onQueueChanged(queue: List<Song>, index: Int, change: QueueChange) = sync()
 
-    override fun onNewPlayback(parent: MusicParent?, queue: List<Song>, index: Int, isShuffled: Boolean) =
-        sync()
+    override fun onNewPlayback(
+        parent: MusicParent?,
+        queue: List<Song>,
+        index: Int,
+        isShuffled: Boolean,
+    ) = sync()
 
     override fun onProgressionChanged(progression: Progression) {
         val before = this.progression?.calculateElapsedPositionMs()
@@ -82,7 +85,9 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
         closeSegment()
         // Same song restarted from the top (repeat one, or "previous" on the same song): a new
         // listen begins once the previous one was already counted.
-        if (counted && before != null && now < RESTART_WINDOW_MS && before > now + RESTART_WINDOW_MS) {
+        if (
+            counted && before != null && now < RESTART_WINDOW_MS && before > now + RESTART_WINDOW_MS
+        ) {
             listenedMs = 0
             counted = false
         }

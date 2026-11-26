@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr.metadata
 
 import java.io.FileInputStream
@@ -44,7 +44,5 @@ internal object TagLibJNI {
         path: String,
         keys: Array<String>,
         values: Array<Array<String>>,
-        cover: ByteArray?,
-        coverMime: String?,
     ): String?
 }

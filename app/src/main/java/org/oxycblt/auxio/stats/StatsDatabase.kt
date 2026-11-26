@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.stats
 
 import android.content.Context
@@ -55,7 +54,8 @@ data class PlayStat(
 abstract class PlayStatDao {
     @Query("SELECT * FROM PlayStat") abstract fun all(): Flow<List<PlayStat>>
 
-    @Query("SELECT * FROM PlayStat WHERE uid = :uid") abstract suspend fun byUid(uid: String): PlayStat?
+    @Query("SELECT * FROM PlayStat WHERE uid = :uid")
+    abstract suspend fun byUid(uid: String): PlayStat?
 
     @Query("SELECT * FROM PlayStat WHERE path = :path LIMIT 1")
     abstract suspend fun byPath(path: String): PlayStat?
@@ -84,7 +84,8 @@ class StatsModule {
     @Singleton
     @Provides
     fun database(@ApplicationContext context: Context) =
-        Room.databaseBuilder(context.applicationContext, StatsDatabase::class.java, "stats.db").build()
+        Room.databaseBuilder(context.applicationContext, StatsDatabase::class.java, "stats.db")
+            .build()
 
     @Provides fun playStatDao(database: StatsDatabase) = database.playStatDao()
 }

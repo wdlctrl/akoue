@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.auxio.playback
 
 import androidx.lifecycle.ViewModel
@@ -221,13 +221,13 @@ constructor(
         playWithImpl(song, with, ShuffleMode.ON)
     }
 
-    /** Shuffle all songs in the music library. */
     /** Play [song] using [queue] (already ordered) as the playback queue. */
     fun play(song: Song, queue: List<Song>) {
         L.d("Playing $song within ${queue.size} songs")
         playImpl(commandFactory.songIn(song, queue, ShuffleMode.IMPLICIT))
     }
 
+    /** Shuffle all songs in the music library. */
     fun shuffleAll() {
         L.d("Shuffling all songs")
         playFromAllImpl(null, ShuffleMode.ON)

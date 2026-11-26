@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.content.Context
@@ -28,8 +27,8 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 
 /**
- * Accent colors: main / dark / light. ORANGE is the brand's "laranja internacional" (#FF5500) and
- * the default; the others are Tailwind 500 / 600 / 400.
+ * Accent colors as main / dark (pressed) / light (active text and icons). ORANGE is the brand color
+ * and the default.
  */
 enum class Accent(val label: String, val main: Color, val dark: Color, val light: Color) {
     ORANGE("laranja", Color(0xFFFF5500), Color(0xFFCC4400), Color(0xFFFF7733)),
@@ -75,10 +74,13 @@ object UiPrefs {
         if (prefs != null) return
         val p = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         prefs = p
-        accent = p.getString(KEY_ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.ORANGE
+        accent =
+            p.getString(KEY_ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() }
+                ?: Accent.ORANGE
         coverShape =
-            p.getString(KEY_COVER_SHAPE, null)?.let { runCatching { CoverShape.valueOf(it) }.getOrNull() }
-                ?: CoverShape.SQUARE
+            p.getString(KEY_COVER_SHAPE, null)?.let {
+                runCatching { CoverShape.valueOf(it) }.getOrNull()
+            } ?: CoverShape.SQUARE
         tabs = parseTabs(p.getString(KEY_TABS, null))
     }
 
@@ -110,18 +112,29 @@ object UiPrefs {
 
     private fun saveTabs(list: List<TabEntry>) {
         tabs = list
-        prefs?.edit { putString(KEY_TABS, list.joinToString(",") { "${it.tab.name}:${if (it.visible) 1 else 0}" }) }
+        prefs?.edit {
+            putString(
+                KEY_TABS,
+                list.joinToString(",") { "${it.tab.name}:${if (it.visible) 1 else 0}" },
+            )
+        }
     }
 
     /** Stored as "TRACKS:1,ALBUMS:0,...". Unknown entries are dropped, new tabs are appended. */
     private fun parseTabs(raw: String?): List<TabEntry> {
         val parsed =
-            raw.orEmpty().split(',').mapNotNull { part ->
-                val (name, flag) = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
-                val tab = runCatching { HomeTab.valueOf(name) }.getOrNull() ?: return@mapNotNull null
-                TabEntry(tab, flag == "1")
-            }.distinctBy { it.tab }
-        val missing = HomeTab.entries.filter { t -> parsed.none { it.tab == t } }.map { TabEntry(it, true) }
+            raw.orEmpty()
+                .split(',')
+                .mapNotNull { part ->
+                    val (name, flag) =
+                        part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+                    val tab =
+                        runCatching { HomeTab.valueOf(name) }.getOrNull() ?: return@mapNotNull null
+                    TabEntry(tab, flag == "1")
+                }
+                .distinctBy { it.tab }
+        val missing =
+            HomeTab.entries.filter { t -> parsed.none { it.tab == t } }.map { TabEntry(it, true) }
         val all = parsed + missing
         return if (all.none { it.visible }) all.map { it.copy(visible = true) } else all
     }

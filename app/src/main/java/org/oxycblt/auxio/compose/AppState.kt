@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.runtime.Composable
@@ -141,6 +140,18 @@ class AppState {
         if (songs.isEmpty()) return
         drawer = DrawerTarget.Songs(songs, subtitle)
     }
+
+    /** True when [back] has something to close; keep in sync with its branches. */
+    val canGoBack: Boolean
+        get() =
+            songMenu != null ||
+                removeRequest != null ||
+                playlistMenu != null ||
+                drawer != null ||
+                queueOpen ||
+                nowPlayingOpen ||
+                batchMode ||
+                backStack.isNotEmpty()
 
     /** Handle system back. Returns false if nothing consumed it. */
     fun back(): Boolean =

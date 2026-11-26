@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose.theme
 
 import androidx.compose.material3.MaterialTheme
@@ -30,14 +29,17 @@ import androidx.compose.ui.unit.sp
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.UiPrefs
 
-/** Palette taken from the Z-TERM prototype: pure black, zinc greys and an emerald accent. */
+/** The app palette: pure black for OLED, zinc greys and one accent the user picks. */
 object Z {
     val Bg = Color(0xFF000000)
     val Surface1 = Color(0xFF0C0C0E)
-    val Surface2 = Color(0xFF161616)
     val Sheet = Color(0xFF0E0E10)
     val Field = Color(0xFF0D0D0F)
-    val Pressed = Color(0xFF111111)
+    /** Mini player and folder rows. */
+    val Bar = Color(0xFF0B0B0D)
+    /** Dims the screen behind bottom drawers. */
+    val Scrim = Color(0xC7000000)
+    val SheetBorder = Color(0xFF26262A)
 
     val Zinc950 = Color(0xFF09090B)
     val Zinc900 = Color(0xFF18181B)
@@ -52,13 +54,19 @@ object Z {
 
     val White = Color(0xFFFFFFFF)
     // Accent, chosen by the user (see UiPrefs). Getters read Compose state, so changes recompose.
-    val Green: Color
+    val Accent: Color
         get() = UiPrefs.accent.main
-    val GreenDark: Color
+
+    val AccentDark: Color
         get() = UiPrefs.accent.dark
-    val GreenLight: Color
+
+    val AccentLight: Color
         get() = UiPrefs.accent.light
+
     val Amber = Color(0xFFF59E0B)
+    /** Destructive actions: text, and the confirm button. */
+    val DangerText = Color(0xFFF87171)
+    val Danger = Color(0xFFDC2626)
 }
 
 val Inter =
@@ -90,7 +98,7 @@ fun ZTheme(content: @Composable () -> Unit) {
             darkColorScheme(
                 primary = Z.White,
                 onPrimary = Z.Bg,
-                secondary = Z.Green,
+                secondary = Z.Accent,
                 background = Z.Bg,
                 surface = Z.Bg,
                 onBackground = Z.White,

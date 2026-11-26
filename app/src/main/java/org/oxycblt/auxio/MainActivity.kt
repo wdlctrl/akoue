@@ -37,6 +37,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.oxycblt.auxio.compose.AppRoot
 import org.oxycblt.auxio.compose.LocalImageLoader
+import org.oxycblt.auxio.compose.UiPrefs
 import org.oxycblt.auxio.compose.theme.ZTheme
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.state.DeferredPlayback
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        org.oxycblt.auxio.compose.UiPrefs.init(this)
+        UiPrefs.init(this)
         setContent {
             CompositionLocalProvider(LocalImageLoader provides imageLoader) {
                 ZTheme { AppRoot() }

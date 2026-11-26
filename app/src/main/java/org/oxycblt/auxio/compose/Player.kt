@@ -15,16 +15,15 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -54,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,10 +70,11 @@ import androidx.compose.ui.unit.min
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
+import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.state.RepeatMode
 import org.oxycblt.musikr.Song
 
-/** Plain playback state collected from [org.oxycblt.auxio.playback.PlaybackViewModel]. */
+/** Plain playback state collected from [PlaybackViewModel]. */
 data class PlayerUi(
     val song: Song?,
     val isPlaying: Boolean,
@@ -94,30 +96,35 @@ class PlayerActions(
     val removeFromQueue: (Int) -> Unit,
 )
 
-// ---------------------------------------------------------------------------------------------
 // Mini player
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: () -> Unit) {
     val song = ui.song ?: return
     val context = LocalContext.current
     val progress = if (song.durationMs > 0) ui.positionMs.toFloat() / song.durationMs else 0f
+    val open by rememberUpdatedState(onOpen)
 
     Column(
         Modifier.fillMaxWidth()
-            .background(Color(0xF20B0B0D))
-            .combinedClickableCompat(onOpen)
+            .background(Z.Bar.copy(alpha = 0.95f))
+            .clickable(onClick = onOpen)
             .pointerInput(Unit) {
-                detectVerticalDragGestures { _, drag -> if (drag < -12) onOpen() }
+                detectVerticalDragGestures { _, drag -> if (drag < -12) open() }
             },
     ) {
         // Micro progress bar on the top edge
         Box(Modifier.fillMaxWidth().height(2.dp).background(Z.Zinc900)) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(Z.White))
+            Box(
+                Modifier.fillMaxWidth(progress.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(Z.White),
+            )
         }
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp).navigationBarsPadding(),
+            Modifier.fillMaxWidth()
+                .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)
+                .navigationBarsPadding(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -153,9 +160,7 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Fullscreen "tocando agora"
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun NowPlayingScreen(
@@ -170,6 +175,7 @@ fun NowPlayingScreen(
     val song = ui.song ?: return
     val context = LocalContext.current
     val albumName = song.album.label(context)
+    val close by rememberUpdatedState(onClose)
 
     // Scrubber keeps its own value while the finger is down.
     var dragging by remember { mutableStateOf(false) }
@@ -183,20 +189,26 @@ fun NowPlayingScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp)
-            .pointerInput(Unit) { detectVerticalDragGestures { _, drag -> if (drag > 18) onClose() } },
+            .pointerInput(Unit) {
+                detectVerticalDragGestures { _, drag -> if (drag > 18) close() }
+            },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).combinedClickableCompat(onClose).padding(6.dp),
+                Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.ChevronDown, null, tint = Z.Zinc400, modifier = Modifier.size(20.dp))
-                Text("voltar", style = mono(12, Z.Zinc400), modifier = Modifier.padding(start = 6.dp))
+                Text(
+                    "voltar",
+                    style = mono(12, Z.Zinc400),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
             Spacer(Modifier.weight(1f))
             Text(
                 song.techBadge(),
-                style = mono(11, Z.GreenLight),
+                style = mono(11, Z.AccentLight),
                 modifier =
                     Modifier.background(Z.Zinc900, RoundedCornerShape(4.dp))
                         .border(1.dp, Z.Zinc800, RoundedCornerShape(4.dp))
@@ -204,15 +216,19 @@ fun NowPlayingScreen(
             )
         }
 
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
             val side = min(maxWidth * 0.82f, maxHeight * 0.9f)
             Artwork(
                 cover = song.cover,
                 code = codeFor(song.artistLabel(context), song.track),
-                caption = listOfNotNull(albumName, song.album.yearLabel(context)).joinToString(" // "),
+                caption =
+                    listOfNotNull(albumName, song.album.yearLabel(context)).joinToString(" // "),
                 size = side,
                 corner = 18.dp,
-                modifier = Modifier.shadow(24.dp, artShape(18.dp)).combinedClickableCompat(onOpenAlbum),
+                modifier = Modifier.shadow(24.dp, artShape(18.dp)).clickable(onClick = onOpenAlbum),
             )
         }
 
@@ -229,12 +245,12 @@ fun NowPlayingScreen(
                     style = sans(16, Z.Zinc400, FontWeight.Light),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).combinedClickableCompat(onOpenArtist),
+                    modifier = Modifier.padding(top = 2.dp).clickable(onClick = onOpenArtist),
                 )
                 val plays = LocalPlays.current[song]?.count ?: 0
                 if (plays > 0) {
                     Text(
-                        if (plays == 1) "tocada 1 vez" else "tocada $plays vezes",
+                        "tocada ${plural(plays, "vez", "vezes")}",
                         style = mono(11, Z.Zinc600),
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -245,12 +261,16 @@ fun NowPlayingScreen(
                     .clip(RoundedCornerShape(12.dp))
                     .background(Z.Zinc900)
                     .border(1.dp, Z.Zinc800, RoundedCornerShape(12.dp))
-                    .combinedClickableCompat(onAdd)
+                    .clickable(onClick = onAdd)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("+", style = mono(14, Z.GreenLight))
-                Text("playlist", style = mono(12, Z.White), modifier = Modifier.padding(start = 6.dp))
+                Text("+", style = mono(14, Z.AccentLight))
+                Text(
+                    "playlist",
+                    style = mono(12, Z.White),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
         }
 
@@ -269,7 +289,10 @@ fun NowPlayingScreen(
             },
         )
         Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            Text(formatTime(if (dragging) (dragValue * duration).toLong() else ui.positionMs), style = mono(11))
+            Text(
+                formatTime(if (dragging) (dragValue * duration).toLong() else ui.positionMs),
+                style = mono(11),
+            )
             Spacer(Modifier.weight(1f))
             Text(formatTime(song.durationMs), style = mono(11))
         }
@@ -284,7 +307,7 @@ fun NowPlayingScreen(
                 onClick = actions.shuffle,
                 size = 44,
                 iconSize = 20,
-                tint = if (ui.shuffled) Z.GreenLight else Z.Zinc600,
+                tint = if (ui.shuffled) Z.AccentLight else Z.Zinc600,
             )
             IconBtn(Icons.Prev, onClick = actions.prev, size = 60, iconSize = 28, tint = Z.Zinc300)
             IconBtn(
@@ -301,7 +324,7 @@ fun NowPlayingScreen(
                 onClick = actions.repeat,
                 size = 44,
                 iconSize = 20,
-                tint = if (ui.repeatMode == RepeatMode.NONE) Z.Zinc600 else Z.GreenLight,
+                tint = if (ui.repeatMode == RepeatMode.NONE) Z.Zinc600 else Z.AccentLight,
             )
         }
 
@@ -310,14 +333,15 @@ fun NowPlayingScreen(
             horizontalArrangement = Arrangement.Center,
         ) {
             val remaining = (ui.queue.size - ui.index - 1).coerceAtLeast(0)
-            ConsoleButton("[fila: ${ui.index + 1}/${ui.queue.size} • +$remaining]", onClick = onQueue)
+            ConsoleButton(
+                "[fila: ${ui.index + 1}/${ui.queue.size} • +$remaining]",
+                onClick = onQueue,
+            )
         }
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Queue
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
@@ -338,26 +362,31 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
             )
             ConsoleLabel("${ui.index + 1}/${ui.queue.size}")
         }
-        LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 40.dp, start = 8.dp, end = 8.dp)) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 40.dp, start = 8.dp, end = 8.dp),
+        ) {
             itemsIndexed(ui.queue, key = { i, s -> "$i-${s.uid}" }) { i, song ->
                 val current = i == ui.index
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (current) Z.Zinc900 else Color.Transparent)
-                        .combinedClickableCompat { actions.gotoQueue(i) }
+                        .clickable { actions.gotoQueue(i) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "%02d".format(i + 1),
-                        style = mono(11, if (current) Z.GreenLight else Z.Zinc600),
+                        style = mono(11, if (current) Z.AccentLight else Z.Zinc600),
                         modifier = Modifier.width(34.dp),
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
                             song.label(context),
-                            style = if (current) sans(15, Z.GreenLight, FontWeight.Medium) else sans(15, if (i < ui.index) Z.Zinc500 else Z.Zinc100),
+                            style =
+                                if (current) sans(15, Z.AccentLight, FontWeight.Medium)
+                                else sans(15, if (i < ui.index) Z.Zinc500 else Z.Zinc100),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -369,7 +398,13 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                         )
                     }
                     if (!current) {
-                        IconBtn(Icons.Close, onClick = { actions.removeFromQueue(i) }, size = 32, iconSize = 14, tint = Z.Zinc600)
+                        IconBtn(
+                            Icons.Close,
+                            onClick = { actions.removeFromQueue(i) },
+                            size = 32,
+                            iconSize = 14,
+                            tint = Z.Zinc600,
+                        )
                     } else {
                         EqBars(ui.isPlaying)
                     }
@@ -388,27 +423,33 @@ private fun Scrubber(
     onRelease: () -> Unit,
 ) {
     val scale by animateFloatAsState(if (dragging) 1.45f else 1f, label = "thumb")
+    // The gesture loop outlives recompositions; read the latest callbacks (and with them the
+    // current song's duration) instead of the ones captured on first composition.
+    val drag by rememberUpdatedState(onDrag)
+    val release by rememberUpdatedState(onRelease)
     BoxWithConstraints(
-        Modifier.fillMaxWidth()
-            .height(28.dp)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    onDrag((down.position.x / size.width).coerceIn(0f, 1f))
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        onDrag((change.position.x / size.width).coerceIn(0f, 1f))
-                        change.consume()
-                    } while (change.pressed)
-                    onRelease()
-                }
-            },
+        Modifier.fillMaxWidth().height(28.dp).pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                drag((down.position.x / size.width).coerceIn(0f, 1f))
+                do {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    drag((change.position.x / size.width).coerceIn(0f, 1f))
+                    change.consume()
+                } while (change.pressed)
+                release()
+            }
+        },
         contentAlignment = Alignment.CenterStart,
     ) {
         val thumb = 14.dp * scale
         Box(Modifier.fillMaxWidth().height(3.dp).background(Z.Zinc800, RoundedCornerShape(2.dp))) {
-            Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(Z.White, RoundedCornerShape(2.dp)))
+            Box(
+                Modifier.fillMaxWidth(fraction)
+                    .fillMaxHeight()
+                    .background(Z.White, RoundedCornerShape(2.dp)),
+            )
         }
         Box(
             Modifier.offset(x = (maxWidth - thumb) * fraction)

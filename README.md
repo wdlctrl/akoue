@@ -39,12 +39,10 @@ Você precisa de:
 ```bash
 git clone --recurse-submodules https://github.com/wdlctrl/akoue.git
 cd akoue
-
-# O submódulo media (fork do Media3 mantido pelo Auxio) precisa de uma correção de 2 linhas.
-git -C media apply ../patches/media-progressive-source.patch
-
 ./gradlew :app:assembleDebug
 ```
+
+O submódulo `media` aponta para [wdlctrl/media](https://github.com/wdlctrl/media), um fork do Media3 mantido pelo Auxio com uma correção de compilação na branch `akoue`.
 
 O APK sai em `app/build/outputs/apk/debug/app-debug.apk`. O identificador do app é `dev.wdlctrl.akoue` (`dev.wdlctrl.akoue.debug` na versão de testes).
 

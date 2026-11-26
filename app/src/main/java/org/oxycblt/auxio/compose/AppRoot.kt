@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.app.Activity
@@ -59,11 +58,15 @@ import org.oxycblt.auxio.music.IndexingState
 import org.oxycblt.auxio.music.MusicViewModel
 import org.oxycblt.auxio.music.PlaylistDecision
 import org.oxycblt.auxio.music.PlaylistMessage
-import org.oxycblt.auxio.playback.PlaySong
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.dsToMs
+import org.oxycblt.auxio.playback.msToDs
 import org.oxycblt.auxio.playback.queue.QueueViewModel
+import org.oxycblt.musikr.Album
+import org.oxycblt.musikr.Artist
+import org.oxycblt.musikr.Genre
 import org.oxycblt.musikr.IndexingProgress
+import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 import org.oxycblt.musikr.playlist.ExportConfig
@@ -98,8 +101,7 @@ fun AppRoot() {
     val player =
         PlayerUi(song, isPlaying, positionDs.dsToMs(), repeatMode, shuffled, queueList, queueIndex)
     val indexingLabel = indexingLabel(indexing)
-    var configured by remember { mutableStateOf(source.isConfigured) }
-    LaunchedEffect(sourceState) { configured = source.isConfigured }
+    val configured = sourceState.configured
 
     // --- Playlist import / export through the Storage Access Framework ---
     var importTarget by remember { mutableStateOf<Playlist?>(null) }
@@ -110,13 +112,22 @@ fun AppRoot() {
             importTarget = null
         }
     val exportLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) {
-            uri: Uri? ->
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("audio/x-mpegurl"),
+        ) { uri: Uri? ->
             val (pl, cfg) = pendingExport ?: return@rememberLauncherForActivityResult
             if (uri != null) music.exportPlaylist(pl, uri, cfg)
             pendingExport = null
         }
-    val m3uTypes = arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/*", "*/*")
+    val m3uTypes =
+        arrayOf(
+            "audio/x-mpegurl",
+            "audio/mpegurl",
+            "application/vnd.apple.mpegurl",
+            "application/x-mpegurl",
+            "audio/*",
+            "*/*",
+        )
 
     // --- Backend events -> toasts / follow-ups ---
     val message by music.playlistMessage.flow.collectAsStateWithLifecycle()
@@ -126,19 +137,16 @@ fun AppRoot() {
     }
     val decision by music.playlistDecision.flow.collectAsStateWithLifecycle()
     LaunchedEffect(decision) {
+        // Accept the backend's playlist decisions without asking: a new import is created with
+        // the name inside the file, and importing into a playlist only replaces its songs (the
+        // backend proposes the file's name, which would silently rename the user's playlist).
         when (val d = music.playlistDecision.consume()) {
-            // Importing creates the playlist straight away, using the name inside the file.
             is PlaylistDecision.New ->
                 music.createPlaylist(d.template ?: "Importada", d.songs, d.reason)
             is PlaylistDecision.Rename ->
-                music.renamePlaylist(d.playlist, d.template ?: d.playlist.name.raw, d.applySongs, d.reason)
+                music.renamePlaylist(d.playlist, d.playlist.name.raw, d.applySongs, d.reason)
             else -> {}
         }
-    }
-    val playbackDecision by playback.playbackDecision.flow.collectAsStateWithLifecycle()
-    LaunchedEffect(playbackDecision) {
-        val d = playback.playbackDecision.consume() ?: return@LaunchedEffect
-        playback.play(d.song, PlaySong.FromAll)
     }
 
     val hidden = snapshot.hidden
@@ -152,7 +160,8 @@ fun AppRoot() {
     }
     var pendingDelete by remember { mutableStateOf<Pair<Song, Boolean>?>(null) }
     val deleteLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
+            result ->
             val (s, retry) = pendingDelete ?: return@rememberLauncherForActivityResult
             pendingDelete = null
             if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
@@ -180,8 +189,18 @@ fun AppRoot() {
     }
 
     // --- Actions ---
-    fun playIn(s: Song, list: List<Song>) {
-        playback.play(s, list)
+    /** Plays [parent] whole when nothing in it is hidden, otherwise only [visible]. */
+    fun playParent(parent: MusicParent, visible: () -> List<Song>) {
+        if (parent.songs.none { it in hidden }) {
+            when (parent) {
+                is Album -> playback.play(parent)
+                is Artist -> playback.play(parent)
+                is Genre -> playback.play(parent)
+                is Playlist -> playback.play(parent)
+            }
+        } else {
+            playback.play(visible())
+        }
     }
 
     val playerActions =
@@ -189,7 +208,7 @@ fun AppRoot() {
             toggle = playback::togglePlaying,
             next = playback::next,
             prev = playback::prev,
-            seek = { ms -> playback.seekTo(ms / 100) },
+            seek = { ms -> playback.seekTo(ms.msToDs()) },
             shuffle = playback::toggleShuffled,
             repeat = playback::toggleRepeatMode,
             gotoQueue = queue::goto,
@@ -198,22 +217,14 @@ fun AppRoot() {
 
     val homeActions =
         HomeActions(
-            playSong = ::playIn,
-            playAlbum = {
-                if (it.songs.none { s -> s in hidden }) playback.play(it)
-                else playback.play(AlbumSongSort.songs(it.songs.visible(hidden)))
-            },
-            playArtist = {
-                if (it.songs.none { s -> s in hidden }) playback.play(it)
-                else playback.play(artistSongOrder(it, hidden))
-            },
-            playGenre = {
-                if (it.songs.none { s -> s in hidden }) playback.play(it)
-                else playback.play(it.songs.visible(hidden))
-            },
+            playSong = playback::play,
+            playAlbum = { playParent(it) { AlbumSongSort.songs(it.songs.visible(hidden)) } },
+            playArtist = { playParent(it) { artistSongOrder(it, hidden) } },
+            playGenre = { playParent(it) { it.songs.visible(hidden) } },
             playPlaylist = {
                 val songs = it.songs.visible(hidden)
-                if (songs.isEmpty()) app.showToast("Playlist vazia") else {
+                if (songs.isEmpty()) app.showToast("Playlist vazia")
+                else {
                     if (songs.size == it.songs.size) playback.play(it) else playback.play(songs)
                     app.showToast("Tocando: ${it.name.raw}")
                 }
@@ -228,7 +239,7 @@ fun AppRoot() {
 
     val detailActions =
         DetailActions(
-            playIn = ::playIn,
+            playIn = playback::play,
             playAll = { songs, shuffle ->
                 if (songs.isNotEmpty()) {
                     if (shuffle) playback.shuffle(songs) else playback.play(songs)
@@ -238,11 +249,13 @@ fun AppRoot() {
             songMenu = { s, pl -> app.songMenu = SongMenu(s, pl) },
         )
 
-    BackHandler(enabled = app.backStack.isNotEmpty() || app.nowPlayingOpen || app.drawer != null || app.batchMode || app.playlistMenu != null || app.removeRequest != null || app.songMenu != null || app.queueOpen) {
-        app.back()
-    }
+    BackHandler(enabled = app.canGoBack) { app.back() }
 
-    CompositionLocalProvider(LocalAppState provides app, LocalHidden provides hidden, LocalPlays provides plays) {
+    CompositionLocalProvider(
+        LocalAppState provides app,
+        LocalHidden provides hidden,
+        LocalPlays provides plays,
+    ) {
         Box(Modifier.fillMaxSize().background(Z.Bg)) {
             // imePadding: the keyboard pushes the bottom filter and the mini player up together.
             Column(Modifier.fillMaxSize().imePadding()) {
@@ -265,11 +278,12 @@ fun AppRoot() {
                             targetState = app.route,
                             transitionSpec = {
                                 if (app.forward) {
-                                    (slideInHorizontally(tween(320)) { it / 3 } + fadeIn(tween(220))) togetherWith
-                                        fadeOut(tween(160))
+                                    (slideInHorizontally(tween(320)) { it / 3 } +
+                                        fadeIn(tween(220))) togetherWith fadeOut(tween(160))
                                 } else {
                                     fadeIn(tween(220)) togetherWith
-                                        (slideOutHorizontally(tween(260)) { it / 3 } + fadeOut(tween(200)))
+                                        (slideOutHorizontally(tween(260)) { it / 3 } +
+                                            fadeOut(tween(200)))
                                 }
                             },
                             label = "route",
@@ -290,7 +304,9 @@ fun AppRoot() {
                                         indexingLabel = indexingLabel,
                                         firstRun = false,
                                         onMode = source::setMode,
-                                        onAddFolder = { uri -> source.addFolder(uri)?.let(app::showToast) },
+                                        onAddFolder = { uri ->
+                                            source.addFolder(uri)?.let(app::showToast)
+                                        },
                                         onRemove = source::removeFolder,
                                         onHidden = source::setWithHidden,
                                         onPermissionGranted = source::permissionGranted,
@@ -301,7 +317,10 @@ fun AppRoot() {
                                             PrefsSection(
                                                 state = libraryPrefsState,
                                                 onSorting = libraryPrefs::setIntelligentSorting,
-                                                onCoverMode = { if (libraryPrefs.setCoverMode(it)) music.rescan() },
+                                                onCoverMode = {
+                                                    if (libraryPrefs.setCoverMode(it))
+                                                        music.rescan()
+                                                },
                                             )
                                         },
                                         hidden = hiddenEntries,
@@ -319,7 +338,10 @@ fun AppRoot() {
                                 app.selected,
                                 onCancel = app::exitBatch,
                                 onSave = {
-                                    app.openDrawerFor(app.selected.toList(), "${app.selected.size} faixas selecionadas")
+                                    app.openDrawerFor(
+                                        app.selected.toList(),
+                                        "${app.selected.size} faixas selecionadas",
+                                    )
                                 },
                                 onQueue = {
                                     playback.addToQueue(app.selected.toList())
@@ -334,7 +356,11 @@ fun AppRoot() {
                     player,
                     playerActions,
                     onOpen = { app.nowPlayingOpen = true },
-                    onAdd = { song?.let { s -> app.openDrawerFor(s, "${s.label(context)} — ${s.artistLabel(context)}") } },
+                    onAdd = {
+                        song?.let { s ->
+                            app.openDrawerFor(s, s.fullLabel(context))
+                        }
+                    },
                 )
             }
 
@@ -348,10 +374,16 @@ fun AppRoot() {
                     player,
                     playerActions,
                     onClose = { app.nowPlayingOpen = false },
-                    onAdd = { song?.let { s -> app.openDrawerFor(s, "${s.label(context)} — ${s.artistLabel(context)}") } },
+                    onAdd = {
+                        song?.let { s ->
+                            app.openDrawerFor(s, s.fullLabel(context))
+                        }
+                    },
                     onQueue = { app.queueOpen = true },
                     onOpenAlbum = { song?.let { app.push(Route.AlbumDetail(it.album)) } },
-                    onOpenArtist = { song?.artists?.firstOrNull()?.let { app.push(Route.ArtistDetail(it)) } },
+                    onOpenArtist = {
+                        song?.artists?.firstOrNull()?.let { app.push(Route.ArtistDetail(it)) }
+                    },
                 )
             }
             AnimatedVisibility(
@@ -366,11 +398,11 @@ fun AppRoot() {
             val drawer = app.drawer
             BottomDrawer(visible = drawer != null, onDismiss = { app.drawer = null }) {
                 if (drawer != null) {
+                    val songs = (drawer as? DrawerTarget.Songs)?.songs.orEmpty()
                     PlaylistDrawerContent(
                         target = drawer,
                         playlists = snapshot.playlists,
                         onAssign = { pl ->
-                            val songs = (drawer as? DrawerTarget.Songs)?.songs.orEmpty()
                             val fresh = songs.filterNot { pl.songs.contains(it) }
                             if (fresh.isEmpty()) {
                                 app.showToast("Já está em \"${pl.name.raw}\"")
@@ -382,11 +414,10 @@ fun AppRoot() {
                             app.exitBatch()
                         },
                         onCreate = { name ->
-                            val songs = (drawer as? DrawerTarget.Songs)?.songs.orEmpty()
                             music.createPlaylist(name, songs)
                             app.showToast(
                                 if (songs.isEmpty()) "Playlist \"$name\" criada"
-                                else "Criada \"$name\" (${songs.size} faixas)",
+                                else "Criada \"$name\" (${plural(songs.size, "faixa", "faixas")})",
                             )
                             app.drawer = null
                             app.exitBatch()
@@ -400,7 +431,9 @@ fun AppRoot() {
             val menu = app.playlistMenu
             BottomDrawer(visible = menu != null, onDismiss = { app.playlistMenu = null }) {
                 if (menu != null) {
-                    val pl = snapshot.playlists.firstOrNull { it.uid == menu.playlist.uid } ?: menu.playlist
+                    val pl =
+                        snapshot.playlists.firstOrNull { it.uid == menu.playlist.uid }
+                            ?: menu.playlist
                     PlaylistMenuContent(pl) { action ->
                         app.playlistMenu = null
                         when (action) {
@@ -428,7 +461,8 @@ fun AppRoot() {
                             }
                             PlaylistAction.Delete -> {
                                 music.deletePlaylist(pl, rude = true)
-                                if ((app.route as? Route.PlaylistDetail)?.playlist?.uid == pl.uid) app.pop()
+                                if ((app.route as? Route.PlaylistDetail)?.playlist?.uid == pl.uid)
+                                    app.pop()
                             }
                         }
                     }
@@ -452,7 +486,10 @@ fun AppRoot() {
                                 app.showToast("Adicionada à fila")
                             }
                             SongAction.AddToPlaylist ->
-                                app.openDrawerFor(s, "${s.label(context)} — ${s.artistLabel(context)}")
+                                app.openDrawerFor(
+                                    s,
+                                    s.fullLabel(context),
+                                )
                             SongAction.RemoveFromPlaylist ->
                                 songMenu.playlist?.let { app.removeRequest = RemoveRequest(it, s) }
                             SongAction.Select -> app.startBatchWith(s)
@@ -463,7 +500,9 @@ fun AppRoot() {
                                 library.hide(s)
                                 val uid = s.uid.toString()
                                 app.showToast("Removida da biblioteca", "desfazer") {
-                                    library.hiddenEntries.value.lastOrNull { it.uid == uid }?.let(library::restoreHidden)
+                                    library.hiddenEntries.value
+                                        .lastOrNull { it.uid == uid }
+                                        ?.let(library::restoreHidden)
                                 }
                             }
                             SongAction.Delete -> deleteSong(s)
@@ -476,7 +515,9 @@ fun AppRoot() {
             val removal = app.removeRequest
             BottomDrawer(visible = removal != null, onDismiss = { app.removeRequest = null }) {
                 if (removal != null) {
-                    val pl = snapshot.playlists.firstOrNull { it.uid == removal.playlist.uid } ?: removal.playlist
+                    val pl =
+                        snapshot.playlists.firstOrNull { it.uid == removal.playlist.uid }
+                            ?: removal.playlist
                     RemoveFromPlaylistContent(
                         song = removal.song,
                         playlist = pl,
@@ -493,7 +534,10 @@ fun AppRoot() {
                 }
             }
 
-            ToastHost(app.toast, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 48.dp))
+            ToastHost(
+                app.toast,
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 48.dp),
+            )
         }
     }
 }
@@ -514,26 +558,39 @@ private fun RouteContent(
     val app = LocalAppState.current
     // Always resolve items against the latest library so edits (e.g. playlist changes) show up.
     when (route) {
-        null -> HomeScreen(snapshot, filtered, query, onQuery, currentSong, indexingLabel, homeActions)
+        null ->
+            HomeScreen(snapshot, filtered, query, onQuery, currentSong, indexingLabel, homeActions)
         is Route.AlbumDetail -> {
             val album = snapshot.albums.firstOrNull { it.uid == route.album.uid } ?: route.album
             AlbumDetail(album, currentSong, detailActions)
         }
         is Route.ArtistDetail -> {
             val artist = snapshot.artists.firstOrNull { it.uid == route.artist.uid } ?: route.artist
-            ArtistDetail(artist, currentSong, detailActions, onAlbum = { app.push(Route.AlbumDetail(it)) })
+            ArtistDetail(
+                artist,
+                currentSong,
+                detailActions,
+                onAlbum = { app.push(Route.AlbumDetail(it)) },
+            )
         }
         is Route.PlaylistDetail -> {
-            val pl = snapshot.playlists.firstOrNull { it.uid == route.playlist.uid } ?: route.playlist
+            val pl =
+                snapshot.playlists.firstOrNull { it.uid == route.playlist.uid } ?: route.playlist
             PlaylistDetail(pl, currentSong, detailActions)
         }
         is Route.GenreDetail -> {
             val genre = snapshot.genres.firstOrNull { it.uid == route.genre.uid } ?: route.genre
-            GenreDetail(genre, currentSong, detailActions, onArtist = { app.push(Route.ArtistDetail(it)) })
+            GenreDetail(
+                genre,
+                currentSong,
+                detailActions,
+                onArtist = { app.push(Route.ArtistDetail(it)) },
+            )
         }
         is Route.FolderDetail -> {
             val folder = snapshot.folders.firstOrNull { it.key == route.folderKey }
-            if (folder != null) FolderDetail(folder, currentSong, detailActions) else EmptyState("pasta não encontrada")
+            if (folder != null) FolderDetail(folder, currentSong, detailActions)
+            else EmptyState("pasta não encontrada")
         }
         Route.Settings -> sourceContent()
         is Route.EditTags -> {
@@ -544,11 +601,7 @@ private fun RouteContent(
 }
 
 private fun fileNameFor(name: String): String {
-    val slug =
-        java.text.Normalizer.normalize(name.lowercase(), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-            .replace(Regex("[^a-z0-9]+"), "_")
-            .trim('_')
+    val slug = name.foldAccents().replace(Regex("[^a-z0-9]+"), "_").trim('_')
     return "${slug.ifEmpty { "playlist" }}.m3u"
 }
 
@@ -560,7 +613,8 @@ private fun indexingLabel(state: IndexingState?): String? =
                     "INDEXANDO: ${formatCount(p.loaded)}/${formatCount(p.explored)}"
                 else -> "INDEXANDO: montando biblioteca..."
             }
-        is IndexingState.Completed -> state.error?.let { "ERRO NO ÍNDICE: ${it.javaClass.simpleName}" }
+        is IndexingState.Completed ->
+            state.error?.let { "ERRO NO ÍNDICE: ${it.javaClass.simpleName}" }
         null -> null
     }
 

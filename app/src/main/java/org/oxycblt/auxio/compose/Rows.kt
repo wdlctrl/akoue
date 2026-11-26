@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.animation.core.Animatable
@@ -27,6 +26,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -60,7 +60,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
@@ -79,9 +81,7 @@ import org.oxycblt.musikr.Genre
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 
-// ---------------------------------------------------------------------------------------------
 // Song row: tap to play, swipe right (or "+") to add to a playlist, checkbox in batch mode.
-// ---------------------------------------------------------------------------------------------
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -105,16 +105,16 @@ fun SongRow(
     val currentBatch by rememberUpdatedState(batchMode)
 
     Box(Modifier.fillMaxWidth()) {
-        // Green "add to playlist" layer revealed by the swipe.
+        // Accent "add to playlist" layer revealed by the swipe.
         Box(
             Modifier.matchParentSize()
                 .alpha((offset.value / (triggerPx)).coerceIn(0f, 1f))
-                .background(Brush.horizontalGradient(listOf(Z.Green, Z.GreenDark))),
+                .background(Brush.horizontalGradient(listOf(Z.Accent, Z.AccentDark))),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 "+ ADICIONAR À PLAYLIST",
-                style = sans(12, Color.Black, FontWeight.SemiBold).copy(letterSpacing = 0.6.sp),
+                style = sans(12, Z.Bg, FontWeight.SemiBold).copy(letterSpacing = 0.6.sp),
                 modifier = Modifier.padding(start = 20.dp),
             )
         }
@@ -170,7 +170,7 @@ fun SongRow(
                 Text(
                     song.label(context),
                     style =
-                        if (isCurrent) sans(15, Z.GreenLight, FontWeight.Medium)
+                        if (isCurrent) sans(15, Z.AccentLight, FontWeight.Medium)
                         else sans(15, Z.Zinc100),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -192,7 +192,11 @@ fun SongRow(
             }
             val plays = LocalPlays.current[song]?.count ?: 0
             if (plays > 0) {
-                Text("▶$plays", style = mono(10, Z.Zinc600), modifier = Modifier.padding(start = 8.dp))
+                Text(
+                    "▶$plays",
+                    style = mono(10, Z.Zinc600),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
             Text(
                 formatTime(song.durationMs),
@@ -220,17 +224,15 @@ fun CheckBox(checked: Boolean) {
     Box(
         Modifier.size(20.dp)
             .clip(shape)
-            .background(if (checked) Z.Green else Color.Transparent)
-            .border(1.dp, if (checked) Z.Green else Z.Zinc700, shape),
+            .background(if (checked) Z.Accent else Color.Transparent)
+            .border(1.dp, if (checked) Z.Accent else Z.Zinc700, shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(Icons.Check, null, tint = Color.Black, modifier = Modifier.size(14.dp))
+        if (checked) Icon(Icons.Check, null, tint = Z.Bg, modifier = Modifier.size(14.dp))
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Album / artist rows
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun AlbumRow(album: Album, onClick: () -> Unit, onPlay: () -> Unit) {
@@ -238,7 +240,7 @@ fun AlbumRow(album: Album, onClick: () -> Unit, onPlay: () -> Unit) {
     val name = album.label(context)
     PressableRow(onClick) {
         Artwork(
-            album.prominentCover(),
+            album.covers.prominent(),
             codeFor(name, album.dates?.min?.year?.rem(100)),
             null,
             size = 52.dp,
@@ -316,7 +318,7 @@ private fun PressableRow(onClick: () -> Unit, content: @Composable RowScope.() -
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .combinedClickableCompat(onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -324,9 +326,7 @@ private fun PressableRow(onClick: () -> Unit, content: @Composable RowScope.() -
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Playlist cards and folder rows
-// ---------------------------------------------------------------------------------------------
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -381,15 +381,20 @@ fun FolderRow(folder: Folder, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .clip(shape)
-            .background(Color(0xFF0B0B0D))
+            .background(Z.Bar)
             .border(1.dp, Z.Zinc900.copy(alpha = 0.9f), shape)
-            .combinedClickableCompat(onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Folder, null, tint = Z.Zinc500, modifier = Modifier.size(16.dp))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(folder.name, style = mono(12, Z.Zinc200), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                folder.name,
+                style = mono(12, Z.Zinc200),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 folder.fullPath,
                 style = mono(10, Z.Zinc600),
@@ -402,20 +407,25 @@ fun FolderRow(folder: Folder, onClick: () -> Unit) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
 // Small shared pieces
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 fun PlayCircle(onClick: () -> Unit) =
-    IconBtn(Icons.Play, onClick = onClick, size = 36, iconSize = 14, tint = Z.Zinc300, background = Z.Zinc900)
+    IconBtn(
+        Icons.Play,
+        onClick = onClick,
+        size = 36,
+        iconSize = 14,
+        tint = Z.Zinc300,
+        background = Z.Zinc900,
+    )
 
 @Composable
-fun EqBars(active: Boolean, modifier: Modifier = Modifier) {
+fun EqBars(active: Boolean) {
     val transition = rememberInfiniteTransition(label = "eq")
     val phases = listOf(0, 200, 400)
     Row(
-        modifier.height(12.dp).alpha(if (active) 1f else 0.25f),
+        Modifier.height(12.dp).alpha(if (active) 1f else 0.25f),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -431,12 +441,28 @@ fun EqBars(active: Boolean, modifier: Modifier = Modifier) {
                         ),
                     label = "bar",
                 )
-            Box(Modifier.width(2.dp).height((if (active) h else 3f).dp).background(Z.Green))
+            Box(Modifier.width(2.dp).height((if (active) h else 3f).dp).background(Z.Accent))
         }
     }
 }
 
 /** "[texto]" console-style button. */
+/** Selectable option pill: white when selected. */
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Text(
+        text,
+        style = mono(12, if (selected) Z.Bg else Z.Zinc300, FontWeight.Medium),
+        modifier =
+            Modifier.clip(shape)
+                .background(if (selected) Z.White else Z.Zinc900, shape)
+                .border(1.dp, if (selected) Z.White else Z.Zinc800, shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
 @Composable
 fun ConsoleButton(
     text: String,
@@ -448,46 +474,44 @@ fun ConsoleButton(
     val shape = RoundedCornerShape(6.dp)
     Text(
         text,
-        style = mono(11, if (!enabled) Z.Zinc600 else if (active) Z.GreenLight else Z.Zinc400),
+        style = mono(11, if (!enabled) Z.Zinc600 else if (active) Z.AccentLight else Z.Zinc400),
         modifier =
             modifier
                 .clip(shape)
                 .background(Z.Zinc900.copy(alpha = 0.9f))
-                .border(1.dp, if (active) Z.Green.copy(alpha = 0.4f) else Z.Zinc800, shape)
-                .then(if (enabled) Modifier.combinedClickableCompat(onClick) else Modifier)
+                .border(1.dp, if (active) Z.Accent.copy(alpha = 0.4f) else Z.Zinc800, shape)
+                .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
 @Composable
 fun IconBtn(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Int = 40,
     iconSize: Int = 20,
     tint: Color = Z.Zinc400,
     background: Color = Color.Transparent,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    shape: Shape = CircleShape,
 ) {
     Box(
-        modifier
-            .size(size.dp)
-            .clip(shape)
-            .background(background)
-            .combinedClickableCompat(onClick),
+        modifier.size(size.dp).clip(shape).background(background).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize.dp))
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
-fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier =
-    this.combinedClickable(onClick = onClick)
-
-/** Section label like "STORAGE: …" in the prototype. */
+/** Small monospace label, like "ÍNDICE" or "INDEX: 1.500 FAIXAS". */
 @Composable
 fun ConsoleLabel(text: String, modifier: Modifier = Modifier, color: Color = Z.Zinc500) {
-    Text(text, style = mono(11, color), modifier = modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(
+        text,
+        style = mono(11, color),
+        modifier = modifier,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

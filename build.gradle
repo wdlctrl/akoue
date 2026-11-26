@@ -35,16 +35,21 @@ plugins {
     id "com.diffplug.spotless" version "8.11.0" apply true
 }
 
+// Casa com arquivos que não têm o aviso "Copyright (c) <ano> Auxio Project".
+def NOT_FROM_AUXIO = '\\A(?![\\s\\S]*Copyright \\(c\\) \\d{4} Auxio Project)'
+
 spotless {
     kotlin {
         target "*/src/**/*.kt"
         ktfmt().kotlinlangStyle()
-        licenseHeaderFile("NOTICE")
+        // Cabeçalho do akoue só em arquivos que não vieram do Auxio: a GPL exige manter os
+        // avisos de copyright originais intactos.
+        licenseHeaderFile("NOTICE").onlyIfContentMatches(NOT_FROM_AUXIO)
     }
 
     cpp {
         target("*/src/**/cpp/*.cpp", "*/src/**/cpp/*.h", "*/src/**/cpp/*.hpp")
         eclipseCdt().configFile("eclipse-cdt.xml")
-        licenseHeaderFile("NOTICE")
+        licenseHeaderFile("NOTICE").onlyIfContentMatches(NOT_FROM_AUXIO)
     }
 }

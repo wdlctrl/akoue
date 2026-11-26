@@ -15,15 +15,16 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.app.Activity
+import android.content.IntentSender
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -76,7 +78,12 @@ import org.oxycblt.musikr.Song
 import org.oxycblt.musikr.tag.Name
 
 /** An editable tag: label shown in the UI, TagLib property, whether ";" splits multiple values. */
-enum class TagField(val label: String, val key: String, val multi: Boolean = false, val numeric: Boolean = false) {
+enum class TagField(
+    val label: String,
+    val key: String,
+    val multi: Boolean = false,
+    val numeric: Boolean = false,
+) {
     TITLE("título", "TITLE"),
     ARTIST("artistas", "ARTIST", multi = true),
     ALBUM("álbum", "ALBUM"),
@@ -92,19 +99,27 @@ fun Song.tagValues(): Map<TagField, String> {
     fun Name.rawOrEmpty() = (this as? Name.Known)?.raw ?: ""
     return mapOf(
         TagField.TITLE to name.raw,
-        TagField.ARTIST to artists.map { it.name.rawOrEmpty() }.filter { it.isNotEmpty() }.joinToString("; "),
+        TagField.ARTIST to
+            artists.map { it.name.rawOrEmpty() }.filter { it.isNotEmpty() }.joinToString("; "),
         TagField.ALBUM to album.name.rawOrEmpty(),
         TagField.ALBUM_ARTIST to
-            album.artists.map { it.name.rawOrEmpty() }.filter { it.isNotEmpty() }.joinToString("; "),
+            album.artists
+                .map { it.name.rawOrEmpty() }
+                .filter { it.isNotEmpty() }
+                .joinToString("; "),
         TagField.DATE to (date?.toString() ?: ""),
         TagField.TRACK to (track?.toString() ?: ""),
         TagField.DISC to (disc?.number?.toString() ?: ""),
-        TagField.GENRE to genres.map { it.name.rawOrEmpty() }.filter { it.isNotEmpty() }.joinToString("; "),
+        TagField.GENRE to
+            genres.map { it.name.rawOrEmpty() }.filter { it.isNotEmpty() }.joinToString("; "),
     )
 }
 
 /** Turn changed form values into TagLib properties. */
-fun tagChanges(initial: Map<TagField, String>, current: Map<TagField, String>): Map<String, List<String>> =
+fun tagChanges(
+    initial: Map<TagField, String>,
+    current: Map<TagField, String>,
+): Map<String, List<String>> =
     TagField.entries
         .filter { (current[it] ?: "").trim() != (initial[it] ?: "").trim() }
         .associate { field ->
@@ -120,7 +135,7 @@ sealed interface EditState {
 
     data object Saving : EditState
 
-    data class Consent(val sender: android.content.IntentSender) : EditState
+    data class Consent(val sender: IntentSender) : EditState
 
     data object Done : EditState
 
@@ -146,6 +161,7 @@ class TagEditViewModel @Inject constructor(private val editor: TagEditor) : View
     }
 
     fun reset() {
+        pending = null
         _state.value = EditState.Idle
     }
 
@@ -171,6 +187,9 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
     val app = LocalAppState.current
     val vm: TagEditViewModel = hiltViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
+    // The ViewModel is scoped to the activity, so it outlives this screen: clear it on the way
+    // out or the next song's editor would open with this one's result.
+    DisposableEffect(song) { onDispose { vm.reset() } }
 
     val initial = remember(song) { song.tagValues() }
     val values = remember(song) { mutableStateMapOf<TagField, String>().apply { putAll(initial) } }
@@ -183,7 +202,8 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
 
     LaunchedEffect(state) {
         when (val s = state) {
-            is EditState.Consent -> consentLauncher.launch(IntentSenderRequest.Builder(s.sender).build())
+            is EditState.Consent ->
+                consentLauncher.launch(IntentSenderRequest.Builder(s.sender).build())
             EditState.Done -> {
                 app.showToast("Tags salvas")
                 vm.reset()
@@ -252,7 +272,7 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             Text(
                 "cancelar",
                 style = mono(12, Z.Zinc400),
-                modifier = Modifier.combinedClickableCompat(onClose).padding(12.dp),
+                modifier = Modifier.clickable(onClick = onClose).padding(12.dp),
             )
             val canSave = changes.isNotEmpty() && state !is EditState.Saving
             Text(
@@ -263,8 +283,11 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
                 },
                 style = mono(12, Z.Bg, FontWeight.Medium),
                 modifier =
-                    Modifier.background(if (canSave) Z.Green else Z.Zinc700, RoundedCornerShape(12.dp))
-                        .combinedClickableCompat { if (canSave) vm.save(song, changes) }
+                    Modifier.background(
+                            if (canSave) Z.Accent else Z.Zinc700,
+                            RoundedCornerShape(12.dp),
+                        )
+                        .clickable { if (canSave) vm.save(song, changes) }
                         .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
@@ -272,7 +295,13 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
 }
 
 @Composable
-private fun TagInput(field: TagField, value: String, changed: Boolean, enabled: Boolean, onChange: (String) -> Unit) {
+private fun TagInput(
+    field: TagField,
+    value: String,
+    changed: Boolean,
+    enabled: Boolean,
+    onChange: (String) -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     Column(Modifier.padding(bottom = 12.dp)) {
@@ -280,7 +309,7 @@ private fun TagInput(field: TagField, value: String, changed: Boolean, enabled: 
             Text(field.label.uppercase(), style = mono(10, Z.Zinc500).copy(letterSpacing = 1.sp))
             if (changed) {
                 Spacer(Modifier.width(6.dp))
-                Text("• alterado", style = mono(10, Z.GreenLight))
+                Text("• alterado", style = mono(10, Z.AccentLight))
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -291,7 +320,7 @@ private fun TagInput(field: TagField, value: String, changed: Boolean, enabled: 
                     1.dp,
                     when {
                         focused -> Z.Zinc500
-                        changed -> Z.Green.copy(alpha = 0.5f)
+                        changed -> Z.Accent.copy(alpha = 0.5f)
                         else -> Z.Zinc800
                     },
                     shape,
@@ -304,11 +333,13 @@ private fun TagInput(field: TagField, value: String, changed: Boolean, enabled: 
                 enabled = enabled,
                 singleLine = true,
                 textStyle = sans(15, Z.White),
-                cursorBrush = SolidColor(Z.GreenLight),
+                cursorBrush = SolidColor(Z.AccentLight),
                 keyboardOptions =
-                    KeyboardOptions(keyboardType = if (field.numeric) KeyboardType.Number else KeyboardType.Text),
-                modifier =
-                    Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+                    KeyboardOptions(
+                        keyboardType =
+                            if (field.numeric) KeyboardType.Number else KeyboardType.Text,
+                    ),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             )
         }
     }

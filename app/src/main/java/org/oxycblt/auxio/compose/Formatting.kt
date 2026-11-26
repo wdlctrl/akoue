@@ -15,10 +15,10 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.content.Context
+import java.text.Normalizer
 import java.text.NumberFormat
 import java.util.Locale
 import org.oxycblt.auxio.music.resolve
@@ -31,7 +31,7 @@ import org.oxycblt.musikr.fs.Format
 
 private val ptBR = Locale.forLanguageTag("pt-BR")
 
-/** mm:ss, or h:mm:ss for long items. Always zero padded like the prototype ("04:11"). */
+/** mm:ss, or h:mm:ss for long items. Always zero padded ("04:11"). */
 fun formatTime(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
     val h = total / 3600
@@ -97,6 +97,9 @@ fun Music.label(context: Context) = name.resolve(context)
 
 fun Song.artistLabel(context: Context) = artists.resolveNames(context)
 
+/** "Title — Artist", used as the subtitle of drawers about one song. */
+fun Song.fullLabel(context: Context) = "${label(context)} — ${artistLabel(context)}"
+
 fun Album.artistLabel(context: Context) = artists.resolveNames(context)
 
 fun Album.yearLabel(context: Context): String? = dates?.resolve(context)
@@ -124,3 +127,9 @@ fun codeFor(name: String, number: Int?): String {
         }.uppercase()
     return "$initials—%02d".format(number ?: 0)
 }
+
+private val DIACRITICS = Regex("\\p{Mn}+")
+
+/** Lowercase without accents ("Construção" -> "construcao"), for search and file names. */
+fun String.foldAccents(): String =
+    Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(DIACRITICS, "")

@@ -15,13 +15,11 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -52,7 +50,6 @@ import coil3.compose.AsyncImage
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
-import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.covers.Cover
 import org.oxycblt.musikr.covers.CoverCollection
 
@@ -62,11 +59,9 @@ val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { error("No ImageLo
 fun CoverCollection.prominent(): Cover? =
     covers.groupBy { it.id }.maxByOrNull { it.value.size }?.value?.firstOrNull()
 
-fun Album.prominentCover(): Cover? = covers.prominent()
-
 /**
- * Real cover art when available, otherwise the generative typographic art from the prototype.
- * [showFallbackText] controls whether small thumbnails show just initials.
+ * Real cover art when available, otherwise generated typographic art: [code] in big type (or just
+ * its prefix on small thumbnails) and [caption] in the corner.
  */
 @Composable
 fun Artwork(
@@ -78,8 +73,8 @@ fun Artwork(
     corner: Dp = 16.dp,
     circle: Boolean = false,
 ) {
-    val round = circle || UiPrefs.coverShape == CoverShape.ROUND
     val shape = artShape(corner, circle)
+    val round = shape == CircleShape
     var failed by remember(cover?.id) { mutableStateOf(false) }
     Box(
         modifier
@@ -105,11 +100,12 @@ fun Artwork(
 
 /** The shape covers use, following the user's "formato da capa" preference. */
 fun artShape(corner: Dp, circle: Boolean = false): Shape =
-    if (circle || UiPrefs.coverShape == CoverShape.ROUND) CircleShape else RoundedCornerShape(corner)
+    if (circle || UiPrefs.coverShape == CoverShape.ROUND) CircleShape
+    else RoundedCornerShape(corner)
 
 @Composable
 private fun GeneratedArt(code: String, caption: String?, size: Dp, round: Boolean) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         val big = size >= 120.dp
         // Subtle geometric rings in the top right corner.
         Box(
@@ -123,7 +119,10 @@ private fun GeneratedArt(code: String, caption: String?, size: Dp, round: Boolea
                 .border(1.dp, Z.Zinc700.copy(alpha = 0.4f), CircleShape),
         )
         if (big && round) {
-            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Box(Modifier.width(32.dp).height(2.dp).background(Z.White))
                 Text(
                     code,

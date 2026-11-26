@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.auxio.compose
 
 import android.Manifest
@@ -27,6 +26,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,12 +65,13 @@ import org.oxycblt.auxio.compose.theme.sans
 import org.oxycblt.auxio.music.MusicSettings
 import org.oxycblt.auxio.music.locations.LocationMode
 import org.oxycblt.musikr.fs.Location
-import org.oxycblt.musikr.fs.Volume
 
 data class SourceState(
     val mode: LocationMode,
     val folders: List<Location.Opened>,
     val withHidden: Boolean,
+    /** True once some music source is usable: folders picked, or audio permission granted. */
+    val configured: Boolean,
 )
 
 /** Thin wrapper around [MusicSettings]: every change is saved immediately and triggers a rescan. */
@@ -86,16 +87,13 @@ constructor(
 
     private fun read(): SourceState {
         val q = musicSettings.safQuery
-        return SourceState(musicSettings.locationMode, q.source, q.withHidden)
-    }
-
-    /** True if the user has configured some music source. */
-    val isConfigured: Boolean
-        get() =
+        val configured =
             when (musicSettings.locationMode) {
-                LocationMode.SAF -> musicSettings.safQuery.source.isNotEmpty()
+                LocationMode.SAF -> q.source.isNotEmpty()
                 LocationMode.MEDIA_STORE -> hasAudioPermission(context)
             }
+        return SourceState(musicSettings.locationMode, q.source, q.withHidden, configured)
+    }
 
     fun setMode(mode: LocationMode) {
         if (musicSettings.locationMode == mode) return
@@ -106,14 +104,12 @@ constructor(
     /** Returns an error message, or null on success. */
     fun addFolder(uri: Uri): String? {
         val unopened = Location.Unopened.from(context, uri)
-        if (unopened.path.volume is Volume.ThirdParty) {
-            // Still allowed by musikr in SAF mode, but warn about odd providers.
-        }
         val opened = unopened.open(context) ?: return "não foi possível acessar essa pasta"
         val q = musicSettings.safQuery
         if (q.source.any { it.uri == opened.uri }) return "pasta já adicionada"
         musicSettings.safQuery = q.copy(source = q.source + opened)
-        if (musicSettings.locationMode != LocationMode.SAF) musicSettings.locationMode = LocationMode.SAF
+        if (musicSettings.locationMode != LocationMode.SAF)
+            musicSettings.locationMode = LocationMode.SAF
         _state.value = read()
         return null
     }
@@ -132,6 +128,7 @@ constructor(
     /** Re-dispatch a location change so a fresh permission grant is picked up. */
     fun permissionGranted() {
         musicSettings.forceLocationUpdate()
+        _state.value = read()
     }
 
     companion object {
@@ -190,7 +187,10 @@ fun SourceScreen(
     ) {
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) IconBtn(Icons.Back, onClick = onBack, size = 36, iconSize = 20)
-            ConsoleLabel(if (firstRun) "SETUP // PRIMEIRA EXECUÇÃO" else "CONFIG", Modifier.padding(start = 4.dp))
+            ConsoleLabel(
+                if (firstRun) "SETUP // PRIMEIRA EXECUÇÃO" else "CONFIG",
+                Modifier.padding(start = 4.dp),
+            )
         }
         Text(
             if (firstRun) "bem-vindo" else "ajustes",
@@ -208,8 +208,10 @@ fun SourceScreen(
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ModeChip("pastas", state.mode == LocationMode.SAF) { onMode(LocationMode.SAF) }
-            ModeChip("armazenamento todo", state.mode == LocationMode.MEDIA_STORE) { onMode(LocationMode.MEDIA_STORE) }
+            Chip("pastas", state.mode == LocationMode.SAF) { onMode(LocationMode.SAF) }
+            Chip("armazenamento todo", state.mode == LocationMode.MEDIA_STORE) {
+                onMode(LocationMode.MEDIA_STORE)
+            }
         }
 
         Spacer(Modifier.height(18.dp))
@@ -235,7 +237,13 @@ fun SourceScreen(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        IconBtn(Icons.Close, onClick = { onRemove(loc) }, size = 36, iconSize = 14, tint = Z.Zinc500)
+                        IconBtn(
+                            Icons.Close,
+                            onClick = { onRemove(loc) },
+                            size = 36,
+                            iconSize = 14,
+                            tint = Z.Zinc500,
+                        )
                     }
                 }
                 PrimaryButton("+ adicionar pasta") { pickFolder.launch(null) }
@@ -244,7 +252,7 @@ fun SourceScreen(
             }
             LocationMode.MEDIA_STORE -> {
                 if (hasPermission) {
-                    ConsoleLabel("PERMISSÃO DE ÁUDIO: CONCEDIDA", color = Z.GreenLight)
+                    ConsoleLabel("PERMISSÃO DE ÁUDIO: CONCEDIDA", color = Z.AccentLight)
                 } else {
                     ConsoleLabel("PERMISSÃO DE ÁUDIO: PENDENTE", color = Z.Amber)
                     Spacer(Modifier.height(10.dp))
@@ -258,7 +266,10 @@ fun SourceScreen(
         Spacer(Modifier.height(28.dp))
         ConsoleLabel("ÍNDICE")
         Spacer(Modifier.height(8.dp))
-        Text(indexingLabel ?: "pronto", style = mono(12, if (indexingLabel == null) Z.Zinc300 else Z.Amber))
+        Text(
+            indexingLabel ?: "pronto",
+            style = mono(12, if (indexingLabel == null) Z.Zinc300 else Z.Amber),
+        )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onRefresh != null) ConsoleButton("[atualizar]", onClick = onRefresh)
@@ -292,9 +303,16 @@ fun SourceScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(entry.title, style = sans(14, Z.Zinc200), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            listOf(entry.artist, entry.path).filter { it.isNotBlank() }.joinToString(" • "),
+                            entry.title,
+                            style = sans(14, Z.Zinc200),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            listOf(entry.artist, entry.path)
+                                .filter { it.isNotBlank() }
+                                .joinToString(" • "),
                             style = mono(10, Z.Zinc600),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -309,27 +327,13 @@ fun SourceScreen(
 }
 
 @Composable
-private fun ModeChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    Text(
-        text,
-        style = mono(12, if (selected) Z.Bg else Z.Zinc300, FontWeight.Medium),
-        modifier =
-            Modifier.background(if (selected) Z.White else Z.Zinc900, shape)
-                .border(1.dp, if (selected) Z.White else Z.Zinc800, shape)
-                .combinedClickableCompat(onClick)
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-    )
-}
-
-@Composable
 fun PrimaryButton(text: String, onClick: () -> Unit) {
     Text(
         text,
         style = mono(13, Z.Bg, FontWeight.Medium),
         modifier =
-            Modifier.background(Z.Green, RoundedCornerShape(12.dp))
-                .combinedClickableCompat(onClick)
+            Modifier.background(Z.Accent, RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 11.dp),
     )
 }

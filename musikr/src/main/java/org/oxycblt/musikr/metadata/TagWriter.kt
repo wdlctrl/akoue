@@ -15,7 +15,6 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
 package org.oxycblt.musikr.metadata
 
 import java.io.File
@@ -29,17 +28,12 @@ object TagWriter {
      * @param fields TagLib property names (TITLE, ARTIST, ALBUM, ALBUMARTIST, DATE, TRACKNUMBER,
      *   DISCNUMBER, GENRE, MUSICBRAINZ_TRACKID...) to their new values. An empty list removes the
      *   tag; properties not mentioned are left untouched.
-     * @param cover New front cover, or null to keep the current one.
-     * @return null on success, otherwise a description of the error.
+     * @return null on success, otherwise a description of the error. Nothing is written if the
+     *   format can't store one of the requested fields.
      */
-    fun write(
-        file: File,
-        fields: Map<String, List<String>>,
-        cover: ByteArray? = null,
-        coverMime: String? = null,
-    ): String? {
+    fun write(file: File, fields: Map<String, List<String>>): String? {
         val keys = fields.keys.toTypedArray()
         val values = keys.map { fields.getValue(it).toTypedArray() }.toTypedArray()
-        return TagLibJNI.writeNative(file.absolutePath, keys, values, cover, coverMime ?: "image/jpeg")
+        return TagLibJNI.writeNative(file.absolutePath, keys, values)
     }
 }
