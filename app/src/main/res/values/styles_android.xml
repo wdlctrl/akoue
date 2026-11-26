@@ -59,7 +59,6 @@
     </style>
 
     <style name="PreferenceTheme.Auxio" parent="@style/PreferenceThemeOverlay">
-        <item name="android:layout">@layout/fragment_preferences</item>
     </style>
 
     <style name="Preference.Auxio" parent="Preference.Material">
@@ -74,13 +73,11 @@
     </style>
 
     <style name="Preference.Auxio.PreferenceCategory" parent="Preference.Category.Material">
-        <item name="layout">@layout/item_header</item>
         <item name="allowDividerBelow">false</item>
         <item name="iconSpaceReserved">false</item>
     </style>
 
     <style name="Preference.Auxio.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
-        <item name="widgetLayout">@layout/view_preference_switch</item>
         <item name="allowDividerBelow">false</item>
         <item name="iconSpaceReserved">false</item>
     </style>

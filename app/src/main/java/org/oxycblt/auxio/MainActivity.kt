@@ -15,53 +15,55 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.auxio
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
-import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.view.WindowCompat
-import androidx.core.view.updatePadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.content.ContextCompat
+import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import org.oxycblt.auxio.databinding.ActivityMainBinding
+import org.oxycblt.auxio.compose.AppRoot
+import org.oxycblt.auxio.compose.LocalImageLoader
+import org.oxycblt.auxio.compose.theme.ZTheme
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.state.DeferredPlayback
-import org.oxycblt.auxio.ui.UISettings
-import org.oxycblt.auxio.util.isNight
-import org.oxycblt.auxio.util.systemBarInsetsCompat
 import timber.log.Timber as L
 
-/**
- * Auxio's single [AppCompatActivity].
- *
- * @author Alexander Capehart (OxygenCobalt)
- *
- * TODO: Add error screens
- * TODO: Custom language support
- * TODO: Use proper material attributes (Not the weird dimen attributes I currently have)
- * TODO: Migrate to material animation system
- * TODO: Unit testing
- * TODO: Fix UID naming
- * TODO: Leverage FlexibleListAdapter more in dialogs (Disable item anims)
- * TODO: Improve multi-threading support in shared objects
- */
+/** The single activity hosting the Compose UI. All playback lives in [AuxioService]. */
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity : ComponentActivity() {
     private val playbackModel: PlaybackViewModel by viewModels()
-    @Inject lateinit var uiSettings: UISettings
+    @Inject lateinit var imageLoader: ImageLoader
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
-        setupTheme()
-        // Inflate the views after setting up the theme so that the theme attributes are applied.
-        val binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setupEdgeToEdge(binding.root)
+        org.oxycblt.auxio.compose.UiPrefs.init(this)
+        setContent {
+            CompositionLocalProvider(LocalImageLoader provides imageLoader) {
+                ZTheme { AppRoot() }
+            }
+        }
+        requestNotificationPermission()
         L.d("Activity created")
     }
 
@@ -82,31 +84,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         startIntentAction(intent)
     }
 
-    private fun setupTheme() {
-        // Apply the theme configuration.
-        AppCompatDelegate.setDefaultNightMode(uiSettings.theme)
-        // Apply the color scheme. The black theme requires it's own set of themes since
-        // it's not possible to modify the themes at run-time.
-        if (isNight && uiSettings.useBlackTheme) {
-            L.d("Applying black theme [accent ${uiSettings.accent}]")
-            setTheme(uiSettings.accent.blackTheme)
-        } else {
-            L.d("Applying normal theme [accent ${uiSettings.accent}]")
-            setTheme(uiSettings.accent.theme)
-        }
-    }
-
-    private fun setupEdgeToEdge(contentView: View) {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        contentView.setOnApplyWindowInsetsListener { view, insets ->
-            // Automatically inset the view to the left/right, as component support for
-            // these insets are highly lacking.
-            val bars = insets.systemBarInsetsCompat
-            view.updatePadding(left = bars.left, right = bars.right)
-            insets
+    private fun requestNotificationPermission() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -114,23 +102,17 @@ class MainActivity : AppCompatActivity() {
      * Transform an [Intent] given to [MainActivity] into a [DeferredPlayback] that can be used in
      * the playback system.
      *
-     * @param intent The (new) [Intent] given to this [MainActivity], or null if there is no intent.
      * @return true If the analogous [DeferredPlayback] to the given [Intent] was started, false
      *   otherwise.
      */
     private fun startIntentAction(intent: Intent?): Boolean {
         if (intent == null) {
-            // Nothing to do.
-            L.d("No intent to handle")
             return false
         }
 
         if (intent.getBooleanExtra(KEY_INTENT_USED, false)) {
-            // Don't commit the action, but also return that the intent was applied.
-            // This is because onStart can run multiple times, and thus we really don't
-            // want to return false and override the original delayed action with a
+            // onResume can run multiple times; don't override the original action with a
             // RestoreState action.
-            L.d("Already used this intent")
             return true
         }
         intent.putExtra(KEY_INTENT_USED, true)
@@ -139,10 +121,7 @@ class MainActivity : AppCompatActivity() {
             when (intent.action) {
                 Intent.ACTION_VIEW -> DeferredPlayback.Open(intent.data ?: return false)
                 Auxio.INTENT_KEY_SHORTCUT_SHUFFLE -> DeferredPlayback.ShuffleAll
-                else -> {
-                    L.w("Unexpected intent ${intent.action}")
-                    return false
-                }
+                else -> return false
             }
         L.d("Translated intent to $action")
         playbackModel.playDeferred(action)

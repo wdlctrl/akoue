@@ -1,1 +1,1 @@
-A simple, rational music player
+Minimal, typography-driven offline music player.

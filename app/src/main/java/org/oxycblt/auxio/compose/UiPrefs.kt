@@ -1,0 +1,128 @@
+/*
+ * Copyright (c) 2026 wdlctrl
+ * UiPrefs.kt is part of akoue, a fork of Auxio.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.oxycblt.auxio.compose
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+
+/**
+ * Accent colors: main / dark / light. ORANGE is the brand's "laranja internacional" (#FF5500) and
+ * the default; the others are Tailwind 500 / 600 / 400.
+ */
+enum class Accent(val label: String, val main: Color, val dark: Color, val light: Color) {
+    ORANGE("laranja", Color(0xFFFF5500), Color(0xFFCC4400), Color(0xFFFF7733)),
+    EMERALD("esmeralda", Color(0xFF10B981), Color(0xFF059669), Color(0xFF34D399)),
+    CYAN("ciano", Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF22D3EE)),
+    VIOLET("violeta", Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFFA78BFA)),
+    PINK("rosa", Color(0xFFEC4899), Color(0xFFDB2777), Color(0xFFF472B6)),
+}
+
+enum class CoverShape(val label: String) {
+    SQUARE("quadrada"),
+    ROUND("redonda"),
+}
+
+/** A home tab and whether it is shown. */
+data class TabEntry(val tab: HomeTab, val visible: Boolean)
+
+/**
+ * Akoue-only interface preferences. Backed by SharedPreferences but exposed as Compose state, so
+ * every screen updates the moment a value changes.
+ */
+object UiPrefs {
+    private const val KEY_ACCENT = "akoue_accent"
+    private const val KEY_COVER_SHAPE = "akoue_cover_shape"
+    private const val KEY_TABS = "akoue_home_tabs"
+
+    private var prefs: SharedPreferences? = null
+
+    var accent by mutableStateOf(Accent.ORANGE)
+        private set
+
+    var coverShape by mutableStateOf(CoverShape.SQUARE)
+        private set
+
+    /** Every tab, in display order, including hidden ones. */
+    var tabs by mutableStateOf(HomeTab.entries.map { TabEntry(it, true) })
+        private set
+
+    val visibleTabs: List<HomeTab>
+        get() = tabs.filter { it.visible }.map { it.tab }
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        prefs = p
+        accent = p.getString(KEY_ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: Accent.ORANGE
+        coverShape =
+            p.getString(KEY_COVER_SHAPE, null)?.let { runCatching { CoverShape.valueOf(it) }.getOrNull() }
+                ?: CoverShape.SQUARE
+        tabs = parseTabs(p.getString(KEY_TABS, null))
+    }
+
+    fun chooseAccent(value: Accent) {
+        accent = value
+        prefs?.edit { putString(KEY_ACCENT, value.name) }
+    }
+
+    fun chooseCoverShape(value: CoverShape) {
+        coverShape = value
+        prefs?.edit { putString(KEY_COVER_SHAPE, value.name) }
+    }
+
+    /** Show or hide [tab]. The last visible tab can't be hidden. */
+    fun setTabVisible(tab: HomeTab, visible: Boolean) {
+        if (!visible && visibleTabs.size <= 1) return
+        saveTabs(tabs.map { if (it.tab == tab) it.copy(visible = visible) else it })
+    }
+
+    /** Move [tab] one position up (-1) or down (+1). */
+    fun moveTab(tab: HomeTab, delta: Int) {
+        val list = tabs.toMutableList()
+        val i = list.indexOfFirst { it.tab == tab }
+        val j = i + delta
+        if (i < 0 || j !in list.indices) return
+        list.add(j, list.removeAt(i))
+        saveTabs(list)
+    }
+
+    private fun saveTabs(list: List<TabEntry>) {
+        tabs = list
+        prefs?.edit { putString(KEY_TABS, list.joinToString(",") { "${it.tab.name}:${if (it.visible) 1 else 0}" }) }
+    }
+
+    /** Stored as "TRACKS:1,ALBUMS:0,...". Unknown entries are dropped, new tabs are appended. */
+    private fun parseTabs(raw: String?): List<TabEntry> {
+        val parsed =
+            raw.orEmpty().split(',').mapNotNull { part ->
+                val (name, flag) = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+                val tab = runCatching { HomeTab.valueOf(name) }.getOrNull() ?: return@mapNotNull null
+                TabEntry(tab, flag == "1")
+            }.distinctBy { it.tab }
+        val missing = HomeTab.entries.filter { t -> parsed.none { it.tab == t } }.map { TabEntry(it, true) }
+        val all = parsed + missing
+        return if (all.none { it.visible }) all.map { it.copy(visible = true) } else all
+    }
+}

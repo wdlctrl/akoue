@@ -1,24 +1,14 @@
-Auxio é um reprodutor de música local com uma interface e experiência de usuário rápida e confiável sem os tantos recursos inúteis presentes em outros reprodutores de música. Baseado em bibliotecas modernas de reprodução de mídia, Auxio possui um suporte à biblioteca e qualidade de reprodução superior comparado a outros aplicativos que usam recursos desatualizados do Android. Em resumo, <b>Auxio toca música</b>.
+akoue (do grego ἄκουε, "ouça!") é um player de música offline para a sua biblioteca local. Tela preta, tipografia grande e nada entre você e a música.
 
-<b>Recursos:</b>
+<b>Recursos</b>
 
-- Reprodução baseada no Media3 ExoPlayer
-- Interface de usuário rápida derivada das últimas diretrizes do Material Design
-- Experiência de usuário opinativa que prioriza a facilidade de uso ao invés de priorizar situações incomuns
-- Comportamento personalizável
-- Suporte a numerações de discos, vários artistas, tipos de lançamento, datas precisas/originais, metadados organizados e mais
-- Sistema de artistas avançado que unifica artistas e artistas de álbum.
-- Gerenciamento de pastas com suporte a cartão SD
-- Funcionalidade estável de criação de playlists
-- Persistência do estado de reprodução
-- Suporte ao Android Auto
-- Reprodução automática sem interrupções
-- Suporte completo a ReplayGain (nos arquivos FLAC, MP3, MP4, OGG e OPUS)
-- Suporte externo a equalizador (por exemplo, Wavelet)
-- De ponta a ponta
-- Suporte a capas embutidas
-- Função de pesquisa
-- Reprodução automática em fones de ouvido
-- Widgets elegantes que se adaptam automaticamente ao tamanho.
-- Completamente privado e off-line
-- Sem capas de álbuns arredondadas (caso queira)
+- Tela inicial panorâmica: faixas, álbuns, artistas, gêneros, playlists e pastas, deslizando para os lados. Você escolhe quais abas aparecem e em que ordem
+- Filtro instantâneo na parte de baixo da tela, ao alcance do polegar
+- Deslize uma faixa para a direita para pôr numa playlist; segure para selecionar várias
+- Importa e exporta playlists .m3u
+- Edição de tags, ocultar faixas da biblioteca, mais tocadas
+- Reprodução com Media3 ExoPlayer e suporte a ReplayGain
+- Capas quadradas ou redondas, cinco cores de destaque
+- Sem anúncios, sem rastreadores, sem Google Play Services
+
+O akoue é um fork do Auxio, de Alexander Capehart, e assim como ele é software livre sob a GPLv3.

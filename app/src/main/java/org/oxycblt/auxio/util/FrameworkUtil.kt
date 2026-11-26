@@ -28,17 +28,9 @@ import android.os.TransactionTooLargeException
 import android.view.View
 import android.view.WindowInsets
 import androidx.annotation.RequiresApi
-import androidx.appcompat.widget.AppCompatButton
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.app.ShareCompat
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
-import androidx.navigation.NavController
-import androidx.navigation.NavDirections
-import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.viewbinding.ViewBinding
-import androidx.viewpager2.widget.ViewPager2
 import java.lang.IllegalArgumentException
 import java.lang.reflect.Field
 import org.oxycblt.auxio.R
@@ -109,108 +101,6 @@ var View.scale: Float
         scaleX = it
         scaleY = it
     }
-
-/** Get a [Context] from a [ViewBinding]'s root [View]. */
-val ViewBinding.context: Context
-    get() = root.context
-
-/**
- * Shortcut to easily set up a [GridLayoutManager.SpanSizeLookup].
- *
- * @param isItemFullWidth Mapping expression that returns true if the item should take up all spans
- *   or just one.
- */
-fun GridLayoutManager.setFullWidthLookup(isItemFullWidth: (Int) -> Boolean) {
-    spanSizeLookup =
-        object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int) =
-                if (isItemFullWidth(position)) spanCount else 1
-        }
-}
-
-/**
- * Fix the double ripple that appears in MaterialButton instances due to an issue with AppCompat 1.5
- * or higher.
- */
-fun AppCompatButton.fixDoubleRipple() {
-    AppCompatButton::class.java.getDeclaredField("mBackgroundTintHelper").apply {
-        isAccessible = true
-        set(this@fixDoubleRipple, null)
-    }
-}
-
-private val VP_RECYCLER_FIELD: Field by lazyReflectedField(ViewPager2::class, "mRecyclerView")
-private val RV_TOUCH_SLOP_FIELD: Field by lazyReflectedField(RecyclerView::class, "mTouchSlop")
-
-/**
- * Dampen a [ViewPager2] so that vertical scrolls can still easily occur.
- *
- * By default, ViewPager2's sensitivity is high enough to result in vertical scroll events being
- * registered as horizontal scroll events. Reflect into the internal RecyclerView and change the
- * touch slope so that touch actions will act more as a scroll than as a swipe. Derived from:
- * https://al-e-shevelev.medium.com/how-to-reduce-scroll-sensitivity-of-viewpager2-widget-87797ad02414
- */
-fun ViewPager2.dampen() {
-    val recycler = recycler()
-    val slop = RV_TOUCH_SLOP_FIELD.get(recycler) as Int
-    RV_TOUCH_SLOP_FIELD.set(recycler, slop * 3)
-}
-
-/** Reflect into a [ViewPager2]'s internal [RecyclerView]. */
-fun ViewPager2.recycler() = (VP_RECYCLER_FIELD.get(this) as RecyclerView)
-
-/**
- * Move to [item] using smooth drag gestures instead of the RecyclerView's scroll interpolator,
- * which is far faster/choppier/blunt and doesn't look as good at all.
- *
- * Proposed by Codex, cleaned up / cognitive ownership by me
- */
-fun ViewPager2.smoothScrollByPageTo(item: Int, durationMs: Int = 300) {
-    // Nothing to actually do if there's no data.
-    val adapter = adapter ?: return
-    if (adapter.itemCount <= 0) {
-        return
-    }
-
-    // Actually figure out how long we have to
-    // coerceIn is codex defensiveness but honestly I'd rather just do nothing
-    // if we go OOB, makes index logic easier.
-    val target = item.coerceIn(0, adapter.itemCount - 1)
-    val delta = target - currentItem
-    if (delta == 0) {
-        return
-    }
-
-    val recycler = recycler()
-    recycler.stopScroll()
-
-    // Note: Assumption is horizonal ViewPager, less logic to manage.
-    // TODO: Fix ViewPager2 RTL Support
-    val direction = if (isRtl) -1 else 1
-    recycler.smoothScrollBy(width * delta * direction, 0, null, durationMs)
-}
-
-/**
- * Crash-safe wrapped around [NavController.navigate] that will not crash if multiple destinations
- * are selected at once.
- *
- * @param directions The [NavDirections] to navigate with.
- */
-fun NavController.navigateSafe(directions: NavDirections) =
-    try {
-        navigate(directions)
-    } catch (e: IllegalArgumentException) {
-        // Nothing to do.
-        L.e("Could not navigate from this destination.")
-        L.e(e.stackTraceToString())
-    }
-
-/**
- * Get the [CoordinatorLayout.Behavior] of a [View], or null if the [View] is not part of a
- * [CoordinatorLayout] or does not have a [CoordinatorLayout.Behavior].
- */
-val View.coordinatorLayoutBehavior: CoordinatorLayout.Behavior<View>?
-    get() = (layoutParams as? CoordinatorLayout.LayoutParams)?.behavior
 
 /**
  * Get the "System Bar" [Insets] in this [WindowInsets] instance in a version-compatible manner This

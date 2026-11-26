@@ -39,4 +39,12 @@ internal object TagLibJNI {
     }
 
     private external fun openNative(inputStream: NativeInputStream): MetadataResult
+
+    external fun writeNative(
+        path: String,
+        keys: Array<String>,
+        values: Array<Array<String>>,
+        cover: ByteArray?,
+        coverMime: String?,
+    ): String?
 }

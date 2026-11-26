@@ -48,8 +48,8 @@ class Auxio : Application() {
         super.onCreate()
         @Suppress("KotlinConstantConditions")
         if (
-            BuildConfig.APPLICATION_ID != "org.oxycblt.auxio" &&
-                BuildConfig.APPLICATION_ID != "org.oxycblt.auxio.debug"
+            BuildConfig.APPLICATION_ID != "dev.wdlctrl.akoue" &&
+                BuildConfig.APPLICATION_ID != "dev.wdlctrl.akoue.debug"
         ) {
             Timber.plant(CopyleftNoticeTree())
         } else if (BuildConfig.DEBUG) {

@@ -65,6 +65,9 @@ interface PlaybackCommand {
 
         fun songs(songs: List<Song>, shuffle: ShuffleMode): PlaybackCommand?
 
+        /** Play [song] from an arbitrary, already ordered [queue] (e.g. a filtered list). */
+        fun songIn(song: Song, queue: List<Song>, shuffle: ShuffleMode): PlaybackCommand?
+
         fun album(album: Album, shuffle: ShuffleMode): PlaybackCommand?
 
         fun artist(artist: Artist, shuffle: ShuffleMode): PlaybackCommand?
@@ -121,6 +124,9 @@ constructor(
 
     override fun songs(songs: List<Song>, shuffle: ShuffleMode) =
         newCommand(null, null, songs, shuffle)
+
+    override fun songIn(song: Song, queue: List<Song>, shuffle: ShuffleMode) =
+        if (song in queue) newCommand(song, null, queue, shuffle) else null
 
     override fun album(album: Album, shuffle: ShuffleMode) =
         newCommand(null, album, listSettings.albumSongSort, shuffle)

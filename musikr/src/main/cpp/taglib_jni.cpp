@@ -321,3 +321,97 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_openNative(JNIEnv *env,
         return metadataResultProviderFailed(env);
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Tag writing
+// ---------------------------------------------------------------------------------------------
+
+#include "taglib/tpropertymap.h"
+#include "taglib/tvariant.h"
+
+static std::string jstringToStd(JNIEnv *env, jstring jstr) {
+    if (jstr == nullptr) return {};
+    const char *chars = env->GetStringUTFChars(jstr, nullptr);
+    std::string out {chars};
+    env->ReleaseStringUTFChars(jstr, chars);
+    return out;
+}
+
+/**
+ * Write tags into the file at [jpath] (a plain file, never the original document).
+ *
+ * keys[i] is replaced by all the strings in values[i]; an empty values[i] removes the tag.
+ * If cover is not null it becomes the only front cover. Returns null on success or an error
+ * message. The file is re-opened afterwards to make sure it is still readable audio.
+ */
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_oxycblt_musikr_metadata_TagLibJNI_writeNative(JNIEnv *env,
+        jobject /* this */,
+        jstring jpath,
+        jobjectArray jkeys,
+        jobjectArray jvalues,
+        jbyteArray jcover,
+        jstring jcoverMime) {
+    std::string path = jstringToStd(env, jpath);
+    try {
+        {
+            TagLib::FileRef ref {path.c_str(), false};
+            if (ref.isNull() || ref.file() == nullptr) {
+                return env->NewStringUTF("formato nao suportado para escrita");
+            }
+            TagLib::File *file = ref.file();
+            TagLib::PropertyMap props = file->properties();
+
+            jsize count = env->GetArrayLength(jkeys);
+            for (jsize i = 0; i < count; i++) {
+                auto jkey = (jstring) env->GetObjectArrayElement(jkeys, i);
+                auto jvals = (jobjectArray) env->GetObjectArrayElement(jvalues, i);
+                TagLib::String key {jstringToStd(env, jkey), TagLib::String::UTF8};
+                TagLib::StringList list;
+                jsize n = env->GetArrayLength(jvals);
+                for (jsize j = 0; j < n; j++) {
+                    auto jv = (jstring) env->GetObjectArrayElement(jvals, j);
+                    list.append(TagLib::String {jstringToStd(env, jv), TagLib::String::UTF8});
+                    env->DeleteLocalRef(jv);
+                }
+                props.erase(key);
+                if (!list.isEmpty()) props.insert(key, list);
+                env->DeleteLocalRef(jkey);
+                env->DeleteLocalRef(jvals);
+            }
+
+            TagLib::PropertyMap rejected = file->setProperties(props);
+            if (!rejected.isEmpty()) {
+                LOGD("Some properties were not supported by %s: %s", path.c_str(),
+                        rejected.toString().toCString(true));
+            }
+
+            if (jcover != nullptr) {
+                jsize size = env->GetArrayLength(jcover);
+                jbyte *bytes = env->GetByteArrayElements(jcover, nullptr);
+                TagLib::ByteVector data {reinterpret_cast<const char *>(bytes),
+                        static_cast<unsigned int>(size)};
+                env->ReleaseByteArrayElements(jcover, bytes, JNI_ABORT);
+                TagLib::VariantMap picture;
+                picture["data"] = data;
+                picture["mimeType"] = TagLib::String {jstringToStd(env, jcoverMime), TagLib::String::UTF8};
+                picture["pictureType"] = TagLib::String {"Front Cover"};
+                picture["description"] = TagLib::String {""};
+                file->setComplexProperties("PICTURE", {picture});
+            }
+
+            if (!file->save()) {
+                return env->NewStringUTF("o TagLib nao conseguiu salvar o arquivo");
+            }
+        }
+
+        TagLib::FileRef check {path.c_str(), true, TagLib::AudioProperties::Fast};
+        if (check.isNull() || check.audioProperties() == nullptr) {
+            return env->NewStringUTF("o arquivo ficou ilegivel depois de gravar");
+        }
+        return nullptr;
+    } catch (std::exception &e) {
+        LOGE("Unable to write tags to %s: %s", path.c_str(), e.what());
+        return env->NewStringUTF(e.what());
+    }
+}

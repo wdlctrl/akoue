@@ -1,0 +1,401 @@
+/*
+ * Copyright (c) 2026 wdlctrl
+ * HomeScreen.kt is part of akoue, a fork of Auxio.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package org.oxycblt.auxio.compose
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.oxycblt.auxio.compose.theme.Inter
+import org.oxycblt.auxio.compose.theme.Z
+import org.oxycblt.auxio.compose.theme.mono
+import org.oxycblt.musikr.Song
+
+enum class HomeTab(val title: String) {
+    TRACKS("faixas"),
+    ALBUMS("álbuns"),
+    ARTISTS("artistas"),
+    GENRES("gêneros"),
+    PLAYLISTS("playlists"),
+    FOLDERS("pastas"),
+}
+
+/** Actions the home screen needs from the outside world (ViewModels). */
+class HomeActions(
+    val playSong: (Song, List<Song>) -> Unit,
+    val playAlbum: (org.oxycblt.musikr.Album) -> Unit,
+    val playArtist: (org.oxycblt.musikr.Artist) -> Unit,
+    val playGenre: (org.oxycblt.musikr.Genre) -> Unit,
+    val playPlaylist: (org.oxycblt.musikr.Playlist) -> Unit,
+    val importPlaylist: () -> Unit,
+    val createPlaylist: () -> Unit,
+    val songMenu: (Song) -> Unit,
+)
+
+@Composable
+fun HomeScreen(
+    snapshot: LibrarySnapshot,
+    filtered: FilteredLibrary,
+    query: String,
+    onQuery: (String) -> Unit,
+    currentSong: Song?,
+    indexingLabel: String?,
+    actions: HomeActions,
+) {
+    val app = LocalAppState.current
+    val tabs = UiPrefs.visibleTabs
+    val pager = rememberPagerState { tabs.size }
+    // Tabs may be hidden in settings while we were on the last page.
+    val page = pager.currentPage.coerceAtMost(tabs.lastIndex)
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize()) {
+        // Status line: "● INDEX: 1.500 FAIXAS"
+        Row(
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(6.dp)
+                    .background(if (indexingLabel == null) Z.Green else Z.Amber, RoundedCornerShape(50)),
+            )
+            ConsoleLabel(
+                indexingLabel ?: "INDEX: ${formatCount(snapshot.totalSongs)} FAIXAS",
+                Modifier.padding(start = 8.dp).weight(1f),
+            )
+            IconBtn(Icons.Settings, onClick = { app.push(Route.Settings) }, size = 32, iconSize = 18, tint = Z.Zinc500)
+        }
+
+        PanoramaHeader(
+            titles = tabs.map { it.title },
+            page = page,
+            offset = pager.currentPageOffsetFraction,
+            onSelect = { scope.launch { pager.animateScrollToPage(it) } },
+        )
+
+        // Sub-bar: context counter + batch toggle
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            HorizontalDivider(color = Z.Zinc900, thickness = 1.dp)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp).height(26.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    counterFor(tabs[page], snapshot, filtered),
+                    style = mono(11, Z.Zinc500).copy(letterSpacing = 0.8.sp),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                when (tabs[page]) {
+                    HomeTab.TRACKS -> {
+                        ConsoleButton(
+                            "[+ tocadas]",
+                            onClick = { app.sortByPlays = !app.sortByPlays },
+                            active = app.sortByPlays,
+                        )
+                        Spacer(Modifier.size(6.dp))
+                        ConsoleButton(
+                            if (app.batchMode) "[concluir]" else "[selecionar]",
+                            onClick = { app.toggleBatch() },
+                            active = app.batchMode,
+                        )
+                    }
+                    HomeTab.PLAYLISTS -> {
+                        ConsoleButton("[importar]", onClick = actions.importPlaylist)
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            "+ nova",
+                            style = mono(11, Z.Bg, FontWeight.Medium),
+                            modifier =
+                                Modifier.background(Z.White, RoundedCornerShape(8.dp))
+                                    .combinedClickableCompat(actions.createPlaylist)
+                                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                    else -> {}
+                }
+            }
+        }
+
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            beyondViewportPageCount = 1,
+            key = { tabs[it].name },
+        ) { index ->
+            when (tabs[index]) {
+                HomeTab.TRACKS -> TracksPage(filtered, currentSong, actions)
+                HomeTab.ALBUMS ->
+                    SimpleList(filtered.albums, emptyText = emptyText(filtered.query, "álbum")) {
+                        AlbumRow(it, onClick = { app.push(Route.AlbumDetail(it)) }, onPlay = { actions.playAlbum(it) })
+                    }
+                HomeTab.ARTISTS ->
+                    SimpleList(filtered.artists, emptyText = emptyText(filtered.query, "artista")) {
+                        ArtistRow(it, onClick = { app.push(Route.ArtistDetail(it)) }, onPlay = { actions.playArtist(it) })
+                    }
+                HomeTab.GENRES ->
+                    SimpleList(filtered.genres, emptyText = emptyText(filtered.query, "gênero")) {
+                        GenreRow(it, onClick = { app.push(Route.GenreDetail(it)) }, onPlay = { actions.playGenre(it) })
+                    }
+                HomeTab.PLAYLISTS ->
+                    SimpleList(
+                        filtered.playlists,
+                        spacing = 10,
+                        horizontal = 20,
+                        emptyText =
+                            if (filtered.query.isEmpty()) "nenhuma playlist ainda.\ncrie uma ou importe um .m3u"
+                            else emptyText(filtered.query, "playlist"),
+                    ) {
+                        PlaylistCard(
+                            it,
+                            onOpen = { app.push(Route.PlaylistDetail(it)) },
+                            onPlay = { actions.playPlaylist(it) },
+                            onMenu = { app.playlistMenu = PlaylistMenu(it) },
+                        )
+                    }
+                HomeTab.FOLDERS ->
+                    SimpleList(filtered.folders, spacing = 8, horizontal = 20, emptyText = emptyText(filtered.query, "pasta")) {
+                        FolderRow(it) { app.push(Route.FolderDetail(it.key)) }
+                    }
+            }
+        }
+
+        // Filter in the thumb zone, right above the mini player (brand manual, section 5).
+        ConsoleSearch(query, onQuery, snapshot.totalSongs)
+    }
+}
+
+private fun emptyText(query: String, what: String) =
+    if (query.isEmpty()) "nada por aqui." else "nenhum(a) $what corresponde a \"$query\""
+
+private fun counterFor(tab: HomeTab, snap: LibrarySnapshot, f: FilteredLibrary): String {
+    val filtering = f.query.isNotEmpty()
+    return when (tab) {
+        HomeTab.TRACKS ->
+            if (filtering) "filtro: ${formatCount(f.songs.size)} encontrada(s)"
+            else "mostrando ${formatCount(f.songs.size)} de ${formatCount(snap.songs.size)}"
+        HomeTab.ALBUMS ->
+            if (filtering) "filtro: ${formatCount(f.albums.size)} álbum(ns)"
+            else plural(snap.albums.size, "álbum", "álbuns")
+        HomeTab.ARTISTS ->
+            if (filtering) "filtro: ${formatCount(f.artists.size)} artista(s)"
+            else plural(snap.artists.size, "artista", "artistas")
+        HomeTab.GENRES ->
+            if (filtering) "filtro: ${formatCount(f.genres.size)} gênero(s)"
+            else plural(snap.genres.size, "gênero", "gêneros")
+        HomeTab.PLAYLISTS -> plural(f.playlists.size, "playlist", "playlists")
+        HomeTab.FOLDERS -> "${formatCount(f.folders.size)} diretórios indexados"
+    }
+}
+
+@Composable
+private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: HomeActions) {
+    val app = LocalAppState.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (filtered.songs.isEmpty()) {
+        EmptyState(emptyText(filtered.query, "faixa"))
+        return
+    }
+    val plays = LocalPlays.current
+    val songs =
+        remember(filtered.songs, plays, app.sortByPlays) {
+            if (!app.sortByPlays) filtered.songs
+            else
+                filtered.songs.sortedWith(
+                    compareByDescending<Song> { plays[it]?.count ?: 0 }
+                        .thenByDescending { plays[it]?.lastPlayedMs ?: 0 },
+                )
+        }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 72.dp),
+    ) {
+        items(songs, key = { it.uid.toString() }) { song ->
+            SongRow(
+                song = song,
+                isCurrent = song == currentSong,
+                batchMode = app.batchMode,
+                isSelected = app.selected.contains(song),
+                onClick = {
+                    if (app.batchMode) app.toggleSelected(song) else actions.playSong(song, songs)
+                },
+                onLongClick = {
+                    if (app.batchMode) app.toggleSelected(song) else actions.songMenu(song)
+                },
+                onAdd = { app.openDrawerFor(song, "${song.label(context)} — ${song.artistLabel(context)}") },
+            )
+            HorizontalDivider(color = Z.Zinc900.copy(alpha = 0.6f), thickness = 1.dp)
+        }
+    }
+}
+
+@Composable
+fun <T> SimpleList(
+    items: List<T>,
+    spacing: Int = 2,
+    horizontal: Int = 8,
+    emptyText: String,
+    row: @Composable (T) -> Unit,
+) {
+    if (items.isEmpty()) {
+        EmptyState(emptyText)
+        return
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = horizontal.dp, end = horizontal.dp, top = 4.dp, bottom = 72.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.dp),
+    ) {
+        items(items) { row(it) }
+    }
+}
+
+@Composable
+fun EmptyState(text: String) {
+    Box(Modifier.fillMaxSize().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
+        Text(text, style = mono(13, Z.Zinc500), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Console search: "> filtrar 1.500 faixas, artistas..."  [ESC]
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) {
+    var focused by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
+            .fillMaxWidth()
+            .background(Z.Field, shape)
+            .border(1.dp, if (focused) Z.Zinc500 else Z.Zinc800.copy(alpha = 0.9f), shape)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(">", style = mono(14, Z.GreenLight, FontWeight.Medium), modifier = Modifier.padding(end = 8.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) {
+                Text("filtrar ${formatCount(total)} faixas, artistas...", style = mono(14, Z.Zinc600), maxLines = 1)
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                textStyle = mono(14, Z.White),
+                cursorBrush = SolidColor(Z.GreenLight),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+            )
+        }
+        if (query.isNotEmpty()) {
+            Text(
+                "[ESC]",
+                style = mono(11, Z.Zinc500),
+                modifier =
+                    Modifier.padding(start = 6.dp).combinedClickableCompat {
+                        onQuery("")
+                        focus.clearFocus()
+                    },
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Zune panorama header: giant thin titles that slide with the pager, next one peeking in grey.
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun PanoramaHeader(titles: List<String>, page: Int, offset: Float, onSelect: (Int) -> Unit) {
+    // Keyed on the titles: tabs can be hidden or reordered in settings.
+    val widths = remember(titles) { mutableStateListOf<Int>().apply { repeat(titles.size) { add(0) } } }
+    // Scroll position = sum of widths of the titles before the (fractional) current page.
+    val position = page + offset
+    val base = position.toInt().coerceIn(0, titles.lastIndex)
+    val frac = position - base
+    var shift = 0f
+    for (i in 0 until base) shift += widths[i]
+    if (base < titles.size) shift += widths[base] * frac
+
+    Box(Modifier.fillMaxWidth().padding(start = 20.dp, top = 2.dp, bottom = 10.dp)) {
+        Row(Modifier.graphicsLayer { translationX = -shift }.wrapContentWidth(Alignment.Start, unbounded = true)) {
+            titles.forEachIndexed { i, title ->
+                val distance = kotlin.math.abs(position - i).coerceAtMost(1f)
+                Text(
+                    title,
+                    fontFamily = Inter,
+                    fontWeight = FontWeight.ExtraLight,
+                    fontSize = 53.sp,
+                    letterSpacing = (-2.1).sp,
+                    lineHeight = 53.sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    color = lerpColor(Z.White, Z.Zinc700, distance),
+                    modifier =
+                        Modifier.onSizeChanged { widths[i] = it.width }
+                            .padding(end = 28.dp)
+                            .combinedClickableCompat { onSelect(i) },
+                )
+            }
+        }
+    }
+}
+
+private fun lerpColor(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color, t: Float) =
+    androidx.compose.ui.graphics.lerp(a, b, t)

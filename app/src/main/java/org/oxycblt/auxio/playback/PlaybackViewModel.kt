@@ -222,6 +222,12 @@ constructor(
     }
 
     /** Shuffle all songs in the music library. */
+    /** Play [song] using [queue] (already ordered) as the playback queue. */
+    fun play(song: Song, queue: List<Song>) {
+        L.d("Playing $song within ${queue.size} songs")
+        playImpl(commandFactory.songIn(song, queue, ShuffleMode.IMPLICIT))
+    }
+
     fun shuffleAll() {
         L.d("Shuffling all songs")
         playFromAllImpl(null, ShuffleMode.ON)

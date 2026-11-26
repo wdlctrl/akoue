@@ -114,7 +114,6 @@
     </style>
 
     <style name="Widget.Auxio.MaterialButtonGroup" parent="Widget.Material3.MaterialButtonGroup">
-        <item name="buttonSizeChange">@xml/safe_button_group_size_change</item>
         <item name="android:gravity">center</item>
         <item name="android:orientation">horizontal</item>
     </style>
