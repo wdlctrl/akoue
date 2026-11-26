@@ -7,6 +7,17 @@
     <img src="https://img.shields.io/badge/Android-7.0%2B-18181B.svg?style=flat">
 </p>
 
+## Capturas de tela
+
+<p align="center">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="200">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="200">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="200">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.jpg" width="200">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.jpg" width="200">
+    <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.jpg" width="200">
+</p>
+
 ## Sobre
 
 **akoue** vem do grego ἄκουε, "ouça!". É um player para a sua biblioteca local, com tela preta, tipografia grande e nada entre você e a música. Não tem anúncios, rastreadores nem Google Play Services, e não precisa de internet.
