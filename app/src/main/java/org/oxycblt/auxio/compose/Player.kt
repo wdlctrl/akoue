@@ -63,10 +63,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
@@ -200,7 +202,7 @@ fun NowPlayingScreen(
             ) {
                 Icon(Icons.ChevronDown, null, tint = Z.Zinc400, modifier = Modifier.size(20.dp))
                 Text(
-                    "voltar",
+                    stringResource(R.string.ak_c_back),
                     style = mono(12, Z.Zinc400),
                     modifier = Modifier.padding(start = 6.dp),
                 )
@@ -250,7 +252,10 @@ fun NowPlayingScreen(
                 val plays = LocalPlays.current[song]?.count ?: 0
                 if (plays > 0) {
                     Text(
-                        "tocada ${plural(plays, "vez", "vezes")}",
+                        stringResource(
+                            R.string.ak_c_played_times,
+                            plural(R.plurals.ak_times, plays),
+                        ),
                         style = mono(11, Z.Zinc600),
                         modifier = Modifier.padding(top = 4.dp),
                     )
@@ -267,7 +272,7 @@ fun NowPlayingScreen(
             ) {
                 Text("+", style = mono(14, Z.AccentLight))
                 Text(
-                    "playlist",
+                    stringResource(R.string.ak_c_playlist),
                     style = mono(12, Z.White),
                     modifier = Modifier.padding(start = 6.dp),
                 )
@@ -334,7 +339,7 @@ fun NowPlayingScreen(
         ) {
             val remaining = (ui.queue.size - ui.index - 1).coerceAtLeast(0)
             ConsoleButton(
-                "[fila: ${ui.index + 1}/${ui.queue.size} • +$remaining]",
+                stringResource(R.string.ak_c_queue_button, ui.index + 1, ui.queue.size, remaining),
                 onClick = onQueue,
             )
         }
@@ -356,7 +361,7 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
         ) {
             IconBtn(Icons.ChevronDown, onClick = onClose, size = 36, iconSize = 20)
             Text(
-                "fila",
+                stringResource(R.string.ak_c_queue),
                 style = sans(40, Z.White, FontWeight.ExtraLight),
                 modifier = Modifier.padding(start = 8.dp).weight(1f),
             )

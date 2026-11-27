@@ -22,7 +22,7 @@
 
 **akoue** vem do grego ἄκουε, "ouça!". É um player para a sua biblioteca local, com tela preta, tipografia grande e nada entre você e a música. Não tem anúncios, rastreadores nem Google Play Services, e não precisa de internet.
 
-A interface atual está em português do Brasil.
+A interface está em inglês e em português do Brasil e segue o idioma do aparelho.
 
 ## Recursos
 

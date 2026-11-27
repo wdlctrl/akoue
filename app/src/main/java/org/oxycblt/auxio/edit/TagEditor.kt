@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.music.MusicRepository
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Song
@@ -117,7 +118,9 @@ constructor(
 
             val ext =
                 song.path.name?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
-                    ?: return@withContext Result.Failed("arquivo sem extensão")
+                    ?: return@withContext Result.Failed(
+                        context.getString(R.string.ak_a_err_no_extension),
+                    )
             val dir = File(context.cacheDir, "tagedit").apply { mkdirs() }
             val backup = File(dir, "backup.$ext")
             val work = File(dir, "work.$ext")
@@ -125,12 +128,14 @@ constructor(
             try {
                 val input =
                     resolver.openInputStream(song.uri)
-                        ?: return@withContext Result.Failed("não foi possível ler o arquivo")
+                        ?: return@withContext Result.Failed(
+                            context.getString(R.string.ak_a_err_cant_read),
+                        )
                 input.use { i -> backup.outputStream().use { i.copyTo(it) } }
                 backup.copyTo(work, overwrite = true)
 
                 TagWriter.write(work, fields)?.let {
-                    return@withContext Result.Failed(it)
+                    return@withContext Result.Failed(writeError(it))
                 }
 
                 val playlists = playlistsWith(song)
@@ -157,11 +162,11 @@ constructor(
                     Result.NeedsConsent(e.userAction.actionIntent.intentSender)
                 } else {
                     L.e(e, "No permission to write ${song.uri}")
-                    Result.Failed("sem permissão de escrita")
+                    Result.Failed(context.getString(R.string.ak_a_err_no_write_permission))
                 }
             } catch (e: Exception) {
                 L.e(e, "Unable to write tags to ${song.uri}")
-                Result.Failed(e.message ?: "erro ao gravar")
+                Result.Failed(e.message ?: context.getString(R.string.ak_a_err_write_failed))
             } finally {
                 backup.delete()
                 work.delete()
@@ -172,7 +177,7 @@ constructor(
     private fun writeBack(src: File, uri: Uri) {
         val pfd =
             context.contentResolver.openFileDescriptor(uri, "rw")
-                ?: error("não foi possível abrir o arquivo para escrita")
+                ?: error(context.getString(R.string.ak_a_err_cant_open_for_write))
         pfd.use {
             FileOutputStream(it.fileDescriptor).use { out ->
                 out.channel.position(0)
@@ -226,4 +231,15 @@ constructor(
             }
         }
     }
+
+    /** Turns a [TagWriter] error code into a message for the user. */
+    private fun writeError(code: String): String =
+        when {
+            code == "unsupported" -> context.getString(R.string.ak_err_tag_unsupported)
+            code.startsWith("rejected:") ->
+                context.getString(R.string.ak_err_tag_rejected, code.removePrefix("rejected:"))
+            code == "save_failed" -> context.getString(R.string.ak_err_tag_save_failed)
+            code == "unreadable" -> context.getString(R.string.ak_err_tag_unreadable)
+            else -> code
+        }
 }

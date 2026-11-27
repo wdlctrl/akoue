@@ -18,9 +18,13 @@
 package org.oxycblt.auxio.compose
 
 import android.content.Context
+import androidx.annotation.PluralsRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import java.text.Normalizer
 import java.text.NumberFormat
 import java.util.Locale
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.musikr.Album
@@ -28,8 +32,6 @@ import org.oxycblt.musikr.Artist
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Song
 import org.oxycblt.musikr.fs.Format
-
-private val ptBR = Locale.forLanguageTag("pt-BR")
 
 /** mm:ss, or h:mm:ss for long items. Always zero padded ("04:11"). */
 fun formatTime(ms: Long): String {
@@ -40,9 +42,13 @@ fun formatTime(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
-fun formatCount(n: Int): String = NumberFormat.getIntegerInstance(ptBR).format(n)
+fun formatCount(n: Int): String = NumberFormat.getIntegerInstance().format(n)
 
-fun plural(n: Int, one: String, many: String) = "${formatCount(n)} ${if (n == 1) one else many}"
+/** A counted noun from a plurals resource: "1 track", "1,234 tracks". */
+fun Context.plural(@PluralsRes id: Int, n: Int): String =
+    resources.getQuantityString(id, n, formatCount(n))
+
+@Composable fun plural(@PluralsRes id: Int, n: Int): String = LocalContext.current.plural(id, n)
 
 fun Format.shortName(): String =
     when (this) {
@@ -104,12 +110,12 @@ fun Album.artistLabel(context: Context) = artists.resolveNames(context)
 
 fun Album.yearLabel(context: Context): String? = dates?.resolve(context)
 
-fun Artist.summary(hidden: Set<Song> = emptySet()): String {
+fun Artist.summary(context: Context, hidden: Set<Song> = emptySet()): String {
     val albums = explicitAlbums.count { a -> a.songs.any { it !in hidden } }
     val songCount = songs.count { it !in hidden }
     return buildString {
-        if (albums > 0) append(plural(albums, "álbum", "álbuns")).append(" • ")
-        append(plural(songCount, "faixa", "faixas"))
+        if (albums > 0) append(context.plural(R.plurals.ak_albums, albums)).append(" • ")
+        append(context.plural(R.plurals.ak_tracks, songCount))
     }
 }
 

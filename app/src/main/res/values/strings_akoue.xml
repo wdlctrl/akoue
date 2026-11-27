@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- akoue interface strings (shared). Screen-specific strings live in strings_akoue_*.xml. -->
+<resources>
+    <!-- Counts. The argument is the already formatted number. -->
+    <plurals name="ak_tracks">
+        <item quantity="one">%s track</item>
+        <item quantity="other">%s tracks</item>
+    </plurals>
+    <plurals name="ak_albums">
+        <item quantity="one">%s album</item>
+        <item quantity="other">%s albums</item>
+    </plurals>
+    <plurals name="ak_artists">
+        <item quantity="one">%s artist</item>
+        <item quantity="other">%s artists</item>
+    </plurals>
+    <plurals name="ak_genres">
+        <item quantity="one">%s genre</item>
+        <item quantity="other">%s genres</item>
+    </plurals>
+    <plurals name="ak_playlists">
+        <item quantity="one">%s playlist</item>
+        <item quantity="other">%s playlists</item>
+    </plurals>
+    <plurals name="ak_times">
+        <item quantity="one">%s time</item>
+        <item quantity="other">%s times</item>
+    </plurals>
+
+    <!-- Home tabs -->
+    <string name="ak_tab_tracks">tracks</string>
+    <string name="ak_tab_albums">albums</string>
+    <string name="ak_tab_artists">artists</string>
+    <string name="ak_tab_genres">genres</string>
+    <string name="ak_tab_playlists">playlists</string>
+    <string name="ak_tab_folders">folders</string>
+
+    <!-- Accent colors and cover shapes -->
+    <string name="ak_accent_orange">orange</string>
+    <string name="ak_accent_emerald">emerald</string>
+    <string name="ak_accent_cyan">cyan</string>
+    <string name="ak_accent_violet">violet</string>
+    <string name="ak_accent_pink">pink</string>
+    <string name="ak_shape_square">square</string>
+    <string name="ak_shape_round">round</string>
+
+    <!-- Tag writing errors (codes from TagWriter) -->
+    <string name="ak_err_tag_unsupported">format not supported for writing</string>
+    <string name="ak_err_tag_rejected">this format does not accept: %1$s</string>
+    <string name="ak_err_tag_save_failed">TagLib could not save the file</string>
+    <string name="ak_err_tag_unreadable">the file became unreadable after writing</string>
+
+    <!-- Widget -->
+    <string name="ak_w_now_playing">NOW PLAYING</string>
+    <string name="ak_w_nothing_playing">&gt; nothing playing</string>
+    <string name="ak_w_description">Now playing, with playback controls</string>
+</resources>

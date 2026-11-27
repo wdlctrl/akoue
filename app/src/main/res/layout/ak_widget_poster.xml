@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/ak_widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:theme="@style/Theme.Auxio.Widget">
+
+    <ImageView
+        android:id="@+id/widget_cover"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="centerCrop"
+        tools:ignore="ContentDescription" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:paddingHorizontal="4dp"
+        android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/widget_dot"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ak_widget_dot"
+                    tools:ignore="ContentDescription" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jbmono_400"
+                    android:letterSpacing="0.15"
+                    android:text="@string/ak_w_now_playing"
+                    android:textColor="#FF71717A"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_song"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_500"
+                android:maxLines="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="18sp"
+                tools:text="Diamant" />
+
+            <TextView
+                android:id="@+id/widget_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/jbmono_400"
+                android:maxLines="1"
+                android:textColor="#FFA1A1AA"
+                android:textSize="11sp"
+                tools:text="Rammstein • FLAC • 48kHz" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/widget_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/widget_shuffle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_shuffle"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ak_w_shuffle" />
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            tools:ignore="ContentDescription" />
+        <ImageButton
+            android:id="@+id/widget_skip_prev"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_skip_prev"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ak_w_prev" />
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            tools:ignore="ContentDescription" />
+        <ImageButton
+            android:id="@+id/widget_play_pause"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="@drawable/ak_widget_play_bg"
+            android:contentDescription="@string/desc_play_pause"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ak_w_play" />
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            tools:ignore="ContentDescription" />
+        <ImageButton
+            android:id="@+id/widget_skip_next"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_skip_next"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ak_w_next" />
+        <ImageView
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            tools:ignore="ContentDescription" />
+        <ImageButton
+            android:id="@+id/widget_repeat"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/desc_change_repeat"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ak_w_repeat" />
+    </LinearLayout>
+</LinearLayout>

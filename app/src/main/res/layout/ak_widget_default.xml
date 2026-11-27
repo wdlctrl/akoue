@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/ak_widget_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:theme="@style/Theme.Auxio.Widget">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_300"
+        android:text="akoue"
+        android:textColor="#FFFFFFFF"
+        android:textSize="22sp"
+        tools:ignore="HardcodedText" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="@font/jbmono_400"
+        android:text="@string/ak_w_nothing_playing"
+        android:textColor="#FF71717A"
+        android:textSize="11sp" />
+</LinearLayout>

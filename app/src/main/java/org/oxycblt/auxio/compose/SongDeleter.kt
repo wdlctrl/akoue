@@ -23,6 +23,7 @@ import android.content.IntentSender
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import org.oxycblt.auxio.R
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
 
@@ -50,12 +51,13 @@ object SongDeleter {
                     } else if (resolver.delete(uri, null, null) > 0) {
                         DeleteResult.Done
                     } else {
-                        DeleteResult.Failed("o Android não apagou o arquivo")
+                        DeleteResult.Failed(context.getString(R.string.ak_a_err_not_deleted))
                     }
                 DocumentsContract.isDocumentUri(context, uri) ->
                     if (DocumentsContract.deleteDocument(resolver, uri)) DeleteResult.Done
-                    else DeleteResult.Failed("o Android não apagou o arquivo")
-                else -> DeleteResult.Failed("local do arquivo não suportado")
+                    else DeleteResult.Failed(context.getString(R.string.ak_a_err_not_deleted))
+                else ->
+                    DeleteResult.Failed(context.getString(R.string.ak_a_err_unsupported_location))
             }
         } catch (e: SecurityException) {
             if (
@@ -64,11 +66,11 @@ object SongDeleter {
                 DeleteResult.NeedsConsent(e.userAction.actionIntent.intentSender, retry = true)
             } else {
                 L.e(e, "No permission to delete $uri")
-                DeleteResult.Failed("sem permissão para apagar")
+                DeleteResult.Failed(context.getString(R.string.ak_a_err_no_delete_permission))
             }
         } catch (e: Exception) {
             L.e(e, "Unable to delete $uri")
-            DeleteResult.Failed("erro ao apagar")
+            DeleteResult.Failed(context.getString(R.string.ak_a_err_delete_failed))
         }
     }
 }

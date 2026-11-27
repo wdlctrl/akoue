@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
@@ -104,9 +106,11 @@ constructor(
     /** Returns an error message, or null on success. */
     fun addFolder(uri: Uri): String? {
         val unopened = Location.Unopened.from(context, uri)
-        val opened = unopened.open(context) ?: return "não foi possível acessar essa pasta"
+        val opened =
+            unopened.open(context) ?: return context.getString(R.string.ak_d_folder_unreachable)
         val q = musicSettings.safQuery
-        if (q.source.any { it.uri == opened.uri }) return "pasta já adicionada"
+        if (q.source.any { it.uri == opened.uri })
+            return context.getString(R.string.ak_d_folder_already_added)
         musicSettings.safQuery = q.copy(source = q.source + opened)
         if (musicSettings.locationMode != LocationMode.SAF)
             musicSettings.locationMode = LocationMode.SAF
@@ -188,12 +192,14 @@ fun SourceScreen(
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) IconBtn(Icons.Back, onClick = onBack, size = 36, iconSize = 20)
             ConsoleLabel(
-                if (firstRun) "SETUP // PRIMEIRA EXECUÇÃO" else "CONFIG",
+                if (firstRun) stringResource(R.string.ak_d_crumb_first_run)
+                else stringResource(R.string.ak_d_crumb_config),
                 Modifier.padding(start = 4.dp),
             )
         }
         Text(
-            if (firstRun) "bem-vindo" else "ajustes",
+            if (firstRun) stringResource(R.string.ak_d_welcome)
+            else stringResource(R.string.ak_d_settings),
             fontFamily = Inter,
             fontWeight = FontWeight.ExtraLight,
             fontSize = 53.sp,
@@ -202,14 +208,16 @@ fun SourceScreen(
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            "De onde vêm as suas músicas? Escolha pastas específicas (recomendado) ou deixe o Android listar todo o armazenamento.",
+            stringResource(R.string.ak_d_source_hint),
             style = sans(14, Z.Zinc400, FontWeight.Light),
             modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("pastas", state.mode == LocationMode.SAF) { onMode(LocationMode.SAF) }
-            Chip("armazenamento todo", state.mode == LocationMode.MEDIA_STORE) {
+            Chip(stringResource(R.string.ak_d_source_folders), state.mode == LocationMode.SAF) {
+                onMode(LocationMode.SAF)
+            }
+            Chip(stringResource(R.string.ak_d_source_all), state.mode == LocationMode.MEDIA_STORE) {
                 onMode(LocationMode.MEDIA_STORE)
             }
         }
@@ -218,7 +226,9 @@ fun SourceScreen(
 
         when (state.mode) {
             LocationMode.SAF -> {
-                ConsoleLabel("PASTAS INDEXADAS (${state.folders.size})")
+                ConsoleLabel(
+                    stringResource(R.string.ak_d_indexed_folders, formatCount(state.folders.size)),
+                )
                 Spacer(Modifier.height(8.dp))
                 state.folders.forEach { loc ->
                     val shape = RoundedCornerShape(12.dp)
@@ -246,17 +256,17 @@ fun SourceScreen(
                         )
                     }
                 }
-                PrimaryButton("+ adicionar pasta") { pickFolder.launch(null) }
+                PrimaryButton(stringResource(R.string.ak_d_add_folder)) { pickFolder.launch(null) }
                 Spacer(Modifier.height(14.dp))
-                ToggleLine("incluir pastas ocultas", state.withHidden, onHidden)
+                ToggleLine(stringResource(R.string.ak_d_include_hidden), state.withHidden, onHidden)
             }
             LocationMode.MEDIA_STORE -> {
                 if (hasPermission) {
-                    ConsoleLabel("PERMISSÃO DE ÁUDIO: CONCEDIDA", color = Z.AccentLight)
+                    ConsoleLabel(stringResource(R.string.ak_d_perm_granted), color = Z.AccentLight)
                 } else {
-                    ConsoleLabel("PERMISSÃO DE ÁUDIO: PENDENTE", color = Z.Amber)
+                    ConsoleLabel(stringResource(R.string.ak_d_perm_pending), color = Z.Amber)
                     Spacer(Modifier.height(10.dp))
-                    PrimaryButton("conceder acesso às músicas") {
+                    PrimaryButton(stringResource(R.string.ak_d_grant_access)) {
                         askPermission.launch(SourceViewModel.audioPermission)
                     }
                 }
@@ -264,20 +274,21 @@ fun SourceScreen(
         }
 
         Spacer(Modifier.height(28.dp))
-        ConsoleLabel("ÍNDICE")
+        ConsoleLabel(stringResource(R.string.ak_d_index))
         Spacer(Modifier.height(8.dp))
         Text(
-            indexingLabel ?: "pronto",
+            indexingLabel ?: stringResource(R.string.ak_d_ready),
             style = mono(12, if (indexingLabel == null) Z.Zinc300 else Z.Amber),
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onRefresh != null) ConsoleButton("[atualizar]", onClick = onRefresh)
-            ConsoleButton("[reescanear]", onClick = onRescan)
+            if (onRefresh != null)
+                ConsoleButton(stringResource(R.string.ak_d_refresh), onClick = onRefresh)
+            ConsoleButton(stringResource(R.string.ak_d_rescan), onClick = onRescan)
         }
         if (onRefresh != null) {
             Text(
-                "atualizar: procura músicas novas ou alteradas, aproveitando o cache. reescanear: lê tudo do zero.",
+                stringResource(R.string.ak_d_refresh_hint),
                 style = sans(12, Z.Zinc500, FontWeight.Light),
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -288,8 +299,14 @@ fun SourceScreen(
         if (hidden.isNotEmpty()) {
             Spacer(Modifier.height(28.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ConsoleLabel("OCULTAS (${hidden.size})", Modifier.weight(1f))
-                ConsoleButton("[restaurar todas]", onClick = onRestoreAllHidden)
+                ConsoleLabel(
+                    stringResource(R.string.ak_d_hidden, formatCount(hidden.size)),
+                    Modifier.weight(1f),
+                )
+                ConsoleButton(
+                    stringResource(R.string.ak_d_restore_all),
+                    onClick = onRestoreAllHidden,
+                )
             }
             Spacer(Modifier.height(8.dp))
             hidden.forEach { entry ->
@@ -319,7 +336,10 @@ fun SourceScreen(
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
-                    ConsoleButton("[restaurar]", onClick = { onRestoreHidden(entry) })
+                    ConsoleButton(
+                        stringResource(R.string.ak_d_restore),
+                        onClick = { onRestoreHidden(entry) },
+                    )
                 }
             }
         }

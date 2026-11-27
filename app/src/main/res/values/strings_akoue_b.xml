@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- akoue: playlist drawer, playlist menu, batch bar, toasts and app root. -->
+<resources>
+    <!-- Playlist drawer -->
+    <string name="ak_b_new_playlist">New playlist</string>
+    <string name="ak_b_add_to_playlist">Add to playlist</string>
+    <string name="ak_b_create_empty_playlist">create empty playlist</string>
+    <string name="ak_b_close">[close]</string>
+    <string name="ak_b_new_playlist_hint">+ new playlist (e.g. Night Focus)...</string>
+    <string name="ak_b_create">create</string>
+    <string name="ak_b_saved">[saved ✓]</string>
+    <string name="ak_b_add">+ add</string>
+
+    <!-- Playlist menu -->
+    <string name="ak_b_play">play</string>
+    <string name="ak_b_shuffle">shuffle</string>
+    <string name="ak_b_play_next">play next</string>
+    <string name="ak_b_add_to_queue">add to queue</string>
+    <string name="ak_b_rename">rename</string>
+    <string name="ak_b_export_m3u">export .m3u</string>
+    <string name="ak_b_replace_with_m3u">replace with imported .m3u</string>
+    <string name="ak_b_delete">delete</string>
+    <string name="ak_b_save">save</string>
+    <string name="ak_b_absolute_paths">absolute paths</string>
+    <string name="ak_b_windows_paths">Windows-style paths (\\)</string>
+    <string name="ak_b_choose_destination">choose destination</string>
+    <string name="ak_b_delete_playlist_confirm">Delete \"%1$s\"? The songs are not deleted.</string>
+    <string name="ak_b_cancel">cancel</string>
+
+    <!-- Remove from playlist -->
+    <string name="ak_b_remove_from_playlist">Remove from playlist</string>
+    <string name="ak_b_remove_from_confirm">Remove from \"%1$s\"? The file is not deleted.</string>
+    <string name="ak_b_remove_from_confirm_many">Remove from \"%1$s\" (appears %2$s times)? The file is not deleted.</string>
+    <string name="ak_b_remove">remove</string>
+
+    <!-- Batch bar -->
+    <plurals name="ak_b_tracks_selected">
+        <item quantity="one">%s track selected</item>
+        <item quantity="other">%s tracks selected</item>
+    </plurals>
+    <string name="ak_b_quick_curation">quick curation</string>
+    <string name="ak_b_queue">queue</string>
+    <string name="ak_b_save_to_playlist">+ save to playlist</string>
+
+    <!-- Toasts -->
+    <string name="ak_b_imported_playlist_name">Imported</string>
+    <string name="ak_b_file_deleted">File deleted</string>
+    <string name="ak_b_delete_failed_reason">Could not delete: %1$s</string>
+    <string name="ak_b_delete_failed">Could not delete</string>
+    <string name="ak_b_playlist_empty">Empty playlist</string>
+    <string name="ak_b_now_playing">Playing: %1$s</string>
+    <string name="ak_b_added_to_queue_count">+%1$s to queue</string>
+    <string name="ak_b_already_in">Already in \"%1$s\"</string>
+    <string name="ak_b_added_to_playlist_count">+%1$s to \"%2$s\"</string>
+    <string name="ak_b_playlist_created">Playlist \"%1$s\" created</string>
+    <string name="ak_b_playlist_created_with">Created \"%1$s\" (%2$s)</string>
+    <string name="ak_b_will_play_next">Playing next</string>
+    <string name="ak_b_added_to_queue">Added to queue</string>
+    <string name="ak_b_removed_from_library">Removed from library</string>
+    <string name="ak_b_undo">undo</string>
+    <string name="ak_b_removed_from">Removed from \"%1$s\"</string>
+    <string name="ak_b_folder_not_found">folder not found</string>
+
+    <!-- Indexing -->
+    <string name="ak_b_indexing_progress">INDEXING: %1$s/%2$s</string>
+    <string name="ak_b_indexing_building">INDEXING: building library...</string>
+    <string name="ak_b_index_error">INDEX ERROR: %1$s</string>
+
+    <!-- Playlist messages -->
+    <string name="ak_b_playlist_imported">Playlist imported</string>
+    <string name="ak_b_import_failed">Failed to import .m3u</string>
+    <string name="ak_b_playlist_renamed">Playlist renamed</string>
+    <string name="ak_b_playlist_deleted">Playlist deleted</string>
+    <string name="ak_b_playlist_exported">Playlist exported</string>
+    <string name="ak_b_export_failed">Failed to export</string>
+</resources>

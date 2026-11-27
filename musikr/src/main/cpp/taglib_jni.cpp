@@ -356,7 +356,7 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_writeNative(JNIEnv *env,
         {
             TagLib::FileRef ref {path.c_str(), false};
             if (ref.isNull() || ref.file() == nullptr) {
-                return env->NewStringUTF("formato não suportado para escrita");
+                return env->NewStringUTF("unsupported");
             }
             TagLib::File *file = ref.file();
             TagLib::PropertyMap props = file->properties();
@@ -391,20 +391,18 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_writeNative(JNIEnv *env,
                 if (rejected.contains(key)) refused.append(key);
             }
             if (!refused.isEmpty()) {
-                // TagLib reads a plain char* as Latin-1, so mark the literal as UTF-8.
-                TagLib::String message = TagLib::String("este formato não aceita: ", TagLib::String::UTF8) +
-                refused.toString(", ");
+                TagLib::String message = TagLib::String("rejected:") + refused.toString(", ");
                 return env->NewStringUTF(message.toCString(true));
             }
 
             if (!file->save()) {
-                return env->NewStringUTF("o TagLib não conseguiu salvar o arquivo");
+                return env->NewStringUTF("save_failed");
             }
         }
 
         TagLib::FileRef check {path.c_str(), true, TagLib::AudioProperties::Fast};
         if (check.isNull() || check.audioProperties() == nullptr) {
-            return env->NewStringUTF("o arquivo ficou ilegível depois de gravar");
+            return env->NewStringUTF("unreadable");
         }
         return nullptr;
     } catch (std::exception &e) {

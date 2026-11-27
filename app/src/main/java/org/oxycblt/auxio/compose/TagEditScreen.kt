@@ -18,10 +18,12 @@
 package org.oxycblt.auxio.compose
 
 import android.app.Activity
+import android.content.Context
 import android.content.IntentSender
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,10 +68,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
@@ -79,19 +84,19 @@ import org.oxycblt.musikr.tag.Name
 
 /** An editable tag: label shown in the UI, TagLib property, whether ";" splits multiple values. */
 enum class TagField(
-    val label: String,
+    @StringRes val label: Int,
     val key: String,
     val multi: Boolean = false,
     val numeric: Boolean = false,
 ) {
-    TITLE("título", "TITLE"),
-    ARTIST("artistas", "ARTIST", multi = true),
-    ALBUM("álbum", "ALBUM"),
-    ALBUM_ARTIST("artistas do álbum", "ALBUMARTIST", multi = true),
-    DATE("data / ano", "DATE"),
-    TRACK("faixa", "TRACKNUMBER", numeric = true),
-    DISC("disco", "DISCNUMBER", numeric = true),
-    GENRE("gênero", "GENRE", multi = true),
+    TITLE(R.string.ak_a_field_title, "TITLE"),
+    ARTIST(R.string.ak_a_field_artists, "ARTIST", multi = true),
+    ALBUM(R.string.ak_a_field_album, "ALBUM"),
+    ALBUM_ARTIST(R.string.ak_a_field_album_artists, "ALBUMARTIST", multi = true),
+    DATE(R.string.ak_a_field_date, "DATE"),
+    TRACK(R.string.ak_a_field_track, "TRACKNUMBER", numeric = true),
+    DISC(R.string.ak_a_field_disc, "DISCNUMBER", numeric = true),
+    GENRE(R.string.ak_a_field_genre, "GENRE", multi = true),
 }
 
 /** Values as currently known by the library, used to prefill the form. */
@@ -143,7 +148,12 @@ sealed interface EditState {
 }
 
 @HiltViewModel
-class TagEditViewModel @Inject constructor(private val editor: TagEditor) : ViewModel() {
+class TagEditViewModel
+@Inject
+constructor(
+    @ApplicationContext private val context: Context,
+    private val editor: TagEditor,
+) : ViewModel() {
     private val _state = MutableStateFlow<EditState>(EditState.Idle)
     val state: StateFlow<EditState> = _state
 
@@ -157,7 +167,8 @@ class TagEditViewModel @Inject constructor(private val editor: TagEditor) : View
     /** The user answered Android's permission dialog. */
     fun consentResult(granted: Boolean) {
         if (granted) run(askConsent = false)
-        else _state.value = EditState.Error("permissão de escrita negada")
+        else
+            _state.value = EditState.Error(context.getString(R.string.ak_a_write_permission_denied))
     }
 
     fun reset() {
@@ -174,7 +185,7 @@ class TagEditViewModel @Inject constructor(private val editor: TagEditor) : View
                     TagEditor.Result.Done -> EditState.Done
                     is TagEditor.Result.NeedsConsent ->
                         if (askConsent) EditState.Consent(r.sender)
-                        else EditState.Error("o Android não liberou a escrita")
+                        else EditState.Error(context.getString(R.string.ak_a_write_not_allowed))
                     is TagEditor.Result.Failed -> EditState.Error(r.reason)
                 }
         }
@@ -205,7 +216,7 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             is EditState.Consent ->
                 consentLauncher.launch(IntentSenderRequest.Builder(s.sender).build())
             EditState.Done -> {
-                app.showToast("Tags salvas")
+                app.showToast(context.getString(R.string.ak_a_tags_saved))
                 vm.reset()
                 onClose()
             }
@@ -222,7 +233,10 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
     ) {
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBtn(Icons.Back, onClick = onClose, size = 36, iconSize = 20, tint = Z.Zinc400)
-            ConsoleLabel("EDITAR // ${song.format.shortName()}", Modifier.padding(start = 4.dp))
+            ConsoleLabel(
+                stringResource(R.string.ak_a_edit_header, song.format.shortName()),
+                Modifier.padding(start = 4.dp),
+            )
         }
         Text(
             "tags",
@@ -251,14 +265,14 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             )
         }
         Text(
-            "vários valores: separe com ;   •   campo vazio apaga a tag",
+            stringResource(R.string.ak_a_edit_hint),
             style = mono(10, Z.Zinc600),
             modifier = Modifier.padding(top = 2.dp),
         )
 
         (state as? EditState.Error)?.let {
             Text(
-                "erro: ${it.message}",
+                stringResource(R.string.ak_a_error, it.message),
                 style = mono(12, Z.Amber),
                 modifier = Modifier.padding(top = 16.dp),
             )
@@ -270,16 +284,16 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "cancelar",
+                stringResource(R.string.ak_a_cancel),
                 style = mono(12, Z.Zinc400),
                 modifier = Modifier.clickable(onClick = onClose).padding(12.dp),
             )
             val canSave = changes.isNotEmpty() && state !is EditState.Saving
             Text(
                 when {
-                    state is EditState.Saving -> "gravando..."
-                    changes.isEmpty() -> "nada alterado"
-                    else -> "gravar no arquivo (${changes.size})"
+                    state is EditState.Saving -> stringResource(R.string.ak_a_saving)
+                    changes.isEmpty() -> stringResource(R.string.ak_a_nothing_changed)
+                    else -> stringResource(R.string.ak_a_write_to_file, changes.size)
                 },
                 style = mono(12, Z.Bg, FontWeight.Medium),
                 modifier =
@@ -306,10 +320,13 @@ private fun TagInput(
     val shape = RoundedCornerShape(12.dp)
     Column(Modifier.padding(bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(field.label.uppercase(), style = mono(10, Z.Zinc500).copy(letterSpacing = 1.sp))
+            Text(
+                stringResource(field.label).uppercase(),
+                style = mono(10, Z.Zinc500).copy(letterSpacing = 1.sp),
+            )
             if (changed) {
                 Spacer(Modifier.width(6.dp))
-                Text("• alterado", style = mono(10, Z.AccentLight))
+                Text(stringResource(R.string.ak_a_changed), style = mono(10, Z.AccentLight))
             }
         }
         Spacer(Modifier.height(4.dp))

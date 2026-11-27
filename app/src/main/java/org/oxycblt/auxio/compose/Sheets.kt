@@ -62,11 +62,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
@@ -141,13 +143,16 @@ fun PlaylistDrawerContent(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
-                if (target is DrawerTarget.NewOnly) "Nova playlist" else "Adicionar à playlist",
+                stringResource(
+                    if (target is DrawerTarget.NewOnly) R.string.ak_b_new_playlist
+                    else R.string.ak_b_add_to_playlist,
+                ),
                 style = sans(14, Z.White, FontWeight.Medium),
             )
             Text(
                 when (target) {
                     is DrawerTarget.Songs -> target.subtitle
-                    DrawerTarget.NewOnly -> "criar playlist vazia"
+                    DrawerTarget.NewOnly -> stringResource(R.string.ak_b_create_empty_playlist)
                 },
                 style = mono(12, Z.Zinc400),
                 maxLines = 1,
@@ -156,7 +161,7 @@ fun PlaylistDrawerContent(
             )
         }
         Text(
-            "[fechar]",
+            stringResource(R.string.ak_b_close),
             style = mono(12, Z.Zinc500),
             modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
         )
@@ -175,7 +180,7 @@ fun PlaylistDrawerContent(
         ) {
             if (name.isEmpty()) {
                 Text(
-                    "+ nova playlist (ex: Foco Noturno)...",
+                    stringResource(R.string.ak_b_new_playlist_hint),
                     style = mono(12, Z.Zinc600),
                     maxLines = 1,
                 )
@@ -194,7 +199,7 @@ fun PlaylistDrawerContent(
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            "criar",
+            stringResource(R.string.ak_b_create),
             style = mono(12, Z.Bg, FontWeight.Medium),
             modifier =
                 Modifier.background(Z.White, shape)
@@ -223,10 +228,13 @@ fun PlaylistDrawerContent(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(plural(pl.songs.size, "faixa", "faixas"), style = mono(11, Z.Zinc500))
+                        Text(
+                            plural(R.plurals.ak_tracks, pl.songs.size),
+                            style = mono(11, Z.Zinc500),
+                        )
                     }
                     Text(
-                        if (already) "[salva ✓]" else "+ add",
+                        stringResource(if (already) R.string.ak_b_saved else R.string.ak_b_add),
                         style = mono(12, if (already) Z.AccentLight else Z.Zinc400),
                     )
                 }
@@ -270,7 +278,7 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
         overflow = TextOverflow.Ellipsis,
     )
     Text(
-        "${plural(playlist.songs.size, "faixa", "faixas")} • ${formatTime(playlist.durationMs)}",
+        "${plural(R.plurals.ak_tracks, playlist.songs.size)} • ${formatTime(playlist.durationMs)}",
         style = mono(11, Z.Zinc500),
         modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
     )
@@ -278,14 +286,22 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
     when (mode) {
         "menu" ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                MenuItem("tocar") { onAction(PlaylistAction.Play) }
-                MenuItem("tocar aleatório") { onAction(PlaylistAction.Shuffle) }
-                MenuItem("tocar em seguida") { onAction(PlaylistAction.PlayNext) }
-                MenuItem("adicionar à fila") { onAction(PlaylistAction.Queue) }
-                MenuItem("renomear") { mode = "rename" }
-                MenuItem("exportar .m3u") { mode = "export" }
-                MenuItem("substituir por .m3u importado") { onAction(PlaylistAction.ImportInto) }
-                MenuItem("excluir", color = Z.DangerText) { mode = "delete" }
+                MenuItem(stringResource(R.string.ak_b_play)) { onAction(PlaylistAction.Play) }
+                MenuItem(stringResource(R.string.ak_b_shuffle)) { onAction(PlaylistAction.Shuffle) }
+                MenuItem(stringResource(R.string.ak_b_play_next)) {
+                    onAction(PlaylistAction.PlayNext)
+                }
+                MenuItem(stringResource(R.string.ak_b_add_to_queue)) {
+                    onAction(PlaylistAction.Queue)
+                }
+                MenuItem(stringResource(R.string.ak_b_rename)) { mode = "rename" }
+                MenuItem(stringResource(R.string.ak_b_export_m3u)) { mode = "export" }
+                MenuItem(stringResource(R.string.ak_b_replace_with_m3u)) {
+                    onAction(PlaylistAction.ImportInto)
+                }
+                MenuItem(stringResource(R.string.ak_b_delete), color = Z.DangerText) {
+                    mode = "delete"
+                }
             }
         "rename" -> {
             val shape = RoundedCornerShape(12.dp)
@@ -301,23 +317,34 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
                         .border(1.dp, Z.Accent, shape)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
             )
-            ConfirmRow("salvar", enabled = name.isNotBlank(), onCancel = { mode = "menu" }) {
+            ConfirmRow(
+                stringResource(R.string.ak_b_save),
+                enabled = name.isNotBlank(),
+                onCancel = { mode = "menu" },
+            ) {
                 onAction(PlaylistAction.Rename(name.trim()))
             }
         }
         "export" -> {
-            ToggleLine("caminhos absolutos", absolute) { absolute = it }
-            ToggleLine("caminhos estilo Windows (\\)", windows) { windows = it }
-            ConfirmRow("escolher destino", onCancel = { mode = "menu" }) {
+            ToggleLine(stringResource(R.string.ak_b_absolute_paths), absolute) { absolute = it }
+            ToggleLine(stringResource(R.string.ak_b_windows_paths), windows) { windows = it }
+            ConfirmRow(
+                stringResource(R.string.ak_b_choose_destination),
+                onCancel = { mode = "menu" },
+            ) {
                 onAction(PlaylistAction.Export(absolute, windows))
             }
         }
         "delete" -> {
             Text(
-                "Excluir \"${playlist.label(context)}\"? As músicas não são apagadas.",
+                stringResource(R.string.ak_b_delete_playlist_confirm, playlist.label(context)),
                 style = sans(14, Z.Zinc300),
             )
-            ConfirmRow("excluir", danger = true, onCancel = { mode = "menu" }) {
+            ConfirmRow(
+                stringResource(R.string.ak_b_delete),
+                danger = true,
+                onCancel = { mode = "menu" },
+            ) {
                 onAction(PlaylistAction.Delete)
             }
         }
@@ -361,7 +388,7 @@ fun ConfirmRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "cancelar",
+            stringResource(R.string.ak_b_cancel),
             style = mono(12, Z.Zinc400),
             modifier = Modifier.clickable(onClick = onCancel).padding(12.dp),
         )
@@ -394,7 +421,10 @@ fun RemoveFromPlaylistContent(
 ) {
     val context = LocalContext.current
     val occurrences = playlist.songs.count { it == song }
-    Text("Remover da playlist", style = sans(14, Z.White, FontWeight.Medium))
+    Text(
+        stringResource(R.string.ak_b_remove_from_playlist),
+        style = sans(14, Z.White, FontWeight.Medium),
+    )
     Text(
         song.fullLabel(context),
         style = mono(12, Z.Zinc400),
@@ -403,14 +433,23 @@ fun RemoveFromPlaylistContent(
         modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
     )
     Text(
-        buildString {
-            append("Remover de \"${playlist.label(context)}\"")
-            if (occurrences > 1) append(" (aparece $occurrences vezes)")
-            append("? O arquivo não é apagado.")
+        if (occurrences > 1) {
+            stringResource(
+                R.string.ak_b_remove_from_confirm_many,
+                playlist.label(context),
+                formatCount(occurrences),
+            )
+        } else {
+            stringResource(R.string.ak_b_remove_from_confirm, playlist.label(context))
         },
         style = sans(14, Z.Zinc300),
     )
-    ConfirmRow("remover", danger = true, onCancel = onCancel, onConfirm = onConfirm)
+    ConfirmRow(
+        stringResource(R.string.ak_b_remove),
+        danger = true,
+        onCancel = onCancel,
+        onConfirm = onConfirm,
+    )
 }
 
 // Batch curation floating bar
@@ -429,23 +468,23 @@ fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQ
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                if (n == 1) "1 faixa selecionada" else "${formatCount(n)} faixas selecionadas",
+                plural(R.plurals.ak_b_tracks_selected, n),
                 style = sans(12, Z.White, FontWeight.Medium),
             )
-            Text("curadoria rápida", style = mono(11, Z.Zinc400))
+            Text(stringResource(R.string.ak_b_quick_curation), style = mono(11, Z.Zinc400))
         }
         Text(
-            "cancelar",
+            stringResource(R.string.ak_b_cancel),
             style = mono(12, Z.Zinc400),
             modifier = Modifier.clickable(onClick = onCancel).padding(8.dp),
         )
         Text(
-            "fila",
+            stringResource(R.string.ak_b_queue),
             style = mono(12, if (n > 0) Z.Zinc200 else Z.Zinc600),
             modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
         )
         Text(
-            "+ salvar em playlist",
+            stringResource(R.string.ak_b_save_to_playlist),
             style = sans(12, Z.Bg, FontWeight.Medium),
             modifier =
                 Modifier.background(

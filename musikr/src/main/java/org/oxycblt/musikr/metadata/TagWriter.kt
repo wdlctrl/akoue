@@ -28,8 +28,10 @@ object TagWriter {
      * @param fields TagLib property names (TITLE, ARTIST, ALBUM, ALBUMARTIST, DATE, TRACKNUMBER,
      *   DISCNUMBER, GENRE, MUSICBRAINZ_TRACKID...) to their new values. An empty list removes the
      *   tag; properties not mentioned are left untouched.
-     * @return null on success, otherwise a description of the error. Nothing is written if the
-     *   format can't store one of the requested fields.
+     * @return null on success, otherwise an error code: `unsupported` (format can't be written),
+     *   `rejected:KEY, KEY` (the format can't store those fields; nothing is written),
+     *   `save_failed`, `unreadable` (the file no longer parses after saving), or an exception
+     *   message.
      */
     fun write(file: File, fields: Map<String, List<String>>): String? {
         val keys = fields.keys.toTypedArray()

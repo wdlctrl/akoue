@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ak_b_new_playlist">Nova playlist</string>
+    <string name="ak_b_add_to_playlist">Adicionar à playlist</string>
+    <string name="ak_b_create_empty_playlist">criar playlist vazia</string>
+    <string name="ak_b_close">[fechar]</string>
+    <string name="ak_b_new_playlist_hint">+ nova playlist (ex: Foco Noturno)...</string>
+    <string name="ak_b_create">criar</string>
+    <string name="ak_b_saved">[salva ✓]</string>
+    <string name="ak_b_add">+ add</string>
+
+    <string name="ak_b_play">tocar</string>
+    <string name="ak_b_shuffle">tocar aleatório</string>
+    <string name="ak_b_play_next">tocar em seguida</string>
+    <string name="ak_b_add_to_queue">adicionar à fila</string>
+    <string name="ak_b_rename">renomear</string>
+    <string name="ak_b_export_m3u">exportar .m3u</string>
+    <string name="ak_b_replace_with_m3u">substituir por .m3u importado</string>
+    <string name="ak_b_delete">excluir</string>
+    <string name="ak_b_save">salvar</string>
+    <string name="ak_b_absolute_paths">caminhos absolutos</string>
+    <string name="ak_b_windows_paths">caminhos estilo Windows (\\)</string>
+    <string name="ak_b_choose_destination">escolher destino</string>
+    <string name="ak_b_delete_playlist_confirm">Excluir \"%1$s\"? As músicas não são apagadas.</string>
+    <string name="ak_b_cancel">cancelar</string>
+
+    <string name="ak_b_remove_from_playlist">Remover da playlist</string>
+    <string name="ak_b_remove_from_confirm">Remover de \"%1$s\"? O arquivo não é apagado.</string>
+    <string name="ak_b_remove_from_confirm_many">Remover de \"%1$s\" (aparece %2$s vezes)? O arquivo não é apagado.</string>
+    <string name="ak_b_remove">remover</string>
+
+    <plurals name="ak_b_tracks_selected">
+        <item quantity="one">%s faixa selecionada</item>
+        <item quantity="other">%s faixas selecionadas</item>
+    </plurals>
+    <string name="ak_b_quick_curation">curadoria rápida</string>
+    <string name="ak_b_queue">fila</string>
+    <string name="ak_b_save_to_playlist">+ salvar em playlist</string>
+
+    <string name="ak_b_imported_playlist_name">Importada</string>
+    <string name="ak_b_file_deleted">Arquivo apagado</string>
+    <string name="ak_b_delete_failed_reason">Não foi possível apagar: %1$s</string>
+    <string name="ak_b_delete_failed">Não foi possível apagar</string>
+    <string name="ak_b_playlist_empty">Playlist vazia</string>
+    <string name="ak_b_now_playing">Tocando: %1$s</string>
+    <string name="ak_b_added_to_queue_count">+%1$s na fila</string>
+    <string name="ak_b_already_in">Já está em \"%1$s\"</string>
+    <string name="ak_b_added_to_playlist_count">+%1$s em \"%2$s\"</string>
+    <string name="ak_b_playlist_created">Playlist \"%1$s\" criada</string>
+    <string name="ak_b_playlist_created_with">Criada \"%1$s\" (%2$s)</string>
+    <string name="ak_b_will_play_next">Tocará em seguida</string>
+    <string name="ak_b_added_to_queue">Adicionada à fila</string>
+    <string name="ak_b_removed_from_library">Removida da biblioteca</string>
+    <string name="ak_b_undo">desfazer</string>
+    <string name="ak_b_removed_from">Removida de \"%1$s\"</string>
+    <string name="ak_b_folder_not_found">pasta não encontrada</string>
+
+    <string name="ak_b_indexing_progress">INDEXANDO: %1$s/%2$s</string>
+    <string name="ak_b_indexing_building">INDEXANDO: montando biblioteca...</string>
+    <string name="ak_b_index_error">ERRO NO ÍNDICE: %1$s</string>
+
+    <string name="ak_b_playlist_imported">Playlist importada</string>
+    <string name="ak_b_import_failed">Falha ao importar .m3u</string>
+    <string name="ak_b_playlist_renamed">Playlist renomeada</string>
+    <string name="ak_b_playlist_deleted">Playlist excluída</string>
+    <string name="ak_b_playlist_exported">Playlist exportada</string>
+    <string name="ak_b_export_failed">Falha ao exportar</string>
+</resources>

@@ -67,11 +67,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
@@ -113,7 +115,7 @@ fun SongRow(
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                "+ ADICIONAR À PLAYLIST",
+                stringResource(R.string.ak_c_swipe_add_to_playlist),
                 style = sans(12, Z.Bg, FontWeight.SemiBold).copy(letterSpacing = 0.6.sp),
                 modifier = Modifier.padding(start = 20.dp),
             )
@@ -258,7 +260,7 @@ fun AlbumRow(album: Album, onClick: () -> Unit, onPlay: () -> Unit) {
             )
             Text(
                 album.songs.visible(LocalHidden.current).let { songs ->
-                    "${plural(songs.size, "faixa", "faixas")} • ${formatTime(songs.sumOf { it.durationMs })}"
+                    "${plural(R.plurals.ak_tracks, songs.size)} • ${formatTime(songs.sumOf { it.durationMs })}"
                 },
                 style = mono(10, Z.Zinc600),
                 modifier = Modifier.padding(top = 2.dp),
@@ -283,7 +285,7 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit, onPlay: () -> Unit) {
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(name, style = sans(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                artist.summary(LocalHidden.current),
+                artist.summary(context, LocalHidden.current),
                 style = mono(11, Z.Zinc500),
                 modifier = Modifier.padding(top = 3.dp),
             )
@@ -303,8 +305,8 @@ fun GenreRow(genre: Genre, onClick: () -> Unit, onPlay: () -> Unit) {
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(name, style = sans(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "${plural(genre.artists.count { a -> a.songs.any { it !in hidden } }, "artista", "artistas")} • " +
-                    plural(songs.size, "faixa", "faixas"),
+                "${plural(R.plurals.ak_artists, genre.artists.count { a -> a.songs.any { it !in hidden } })} • " +
+                    plural(R.plurals.ak_tracks, songs.size),
                 style = mono(11, Z.Zinc500),
                 modifier = Modifier.padding(top = 3.dp),
             )
@@ -356,7 +358,7 @@ fun PlaylistCard(
             )
             Text(
                 playlist.songs.visible(LocalHidden.current).let { songs ->
-                    "${plural(songs.size, "faixa", "faixas")}  •  ${formatTime(songs.sumOf { it.durationMs })}"
+                    "${plural(R.plurals.ak_tracks, songs.size)}  •  ${formatTime(songs.sumOf { it.durationMs })}"
                 },
                 style = mono(11, Z.Zinc500),
                 modifier = Modifier.padding(top = 4.dp),

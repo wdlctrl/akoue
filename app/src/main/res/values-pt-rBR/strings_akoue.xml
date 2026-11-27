@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ak_tracks">
+        <item quantity="one">%s faixa</item>
+        <item quantity="other">%s faixas</item>
+    </plurals>
+    <plurals name="ak_albums">
+        <item quantity="one">%s álbum</item>
+        <item quantity="other">%s álbuns</item>
+    </plurals>
+    <plurals name="ak_artists">
+        <item quantity="one">%s artista</item>
+        <item quantity="other">%s artistas</item>
+    </plurals>
+    <plurals name="ak_genres">
+        <item quantity="one">%s gênero</item>
+        <item quantity="other">%s gêneros</item>
+    </plurals>
+    <plurals name="ak_playlists">
+        <item quantity="one">%s playlist</item>
+        <item quantity="other">%s playlists</item>
+    </plurals>
+    <plurals name="ak_times">
+        <item quantity="one">%s vez</item>
+        <item quantity="other">%s vezes</item>
+    </plurals>
+
+    <string name="ak_tab_tracks">faixas</string>
+    <string name="ak_tab_albums">álbuns</string>
+    <string name="ak_tab_artists">artistas</string>
+    <string name="ak_tab_genres">gêneros</string>
+    <string name="ak_tab_playlists">playlists</string>
+    <string name="ak_tab_folders">pastas</string>
+
+    <string name="ak_accent_orange">laranja</string>
+    <string name="ak_accent_emerald">esmeralda</string>
+    <string name="ak_accent_cyan">ciano</string>
+    <string name="ak_accent_violet">violeta</string>
+    <string name="ak_accent_pink">rosa</string>
+    <string name="ak_shape_square">quadrada</string>
+    <string name="ak_shape_round">redonda</string>
+
+    <!-- Tag writing errors (codes from TagWriter) -->
+    <string name="ak_err_tag_unsupported">formato não suportado para escrita</string>
+    <string name="ak_err_tag_rejected">este formato não aceita: %1$s</string>
+    <string name="ak_err_tag_save_failed">o TagLib não conseguiu salvar o arquivo</string>
+    <string name="ak_err_tag_unreadable">o arquivo ficou ilegível depois de gravar</string>
+
+    <!-- Widget -->
+    <string name="ak_w_now_playing">TOCANDO AGORA</string>
+    <string name="ak_w_nothing_playing">&gt; nada tocando</string>
+    <string name="ak_w_description">Tocando agora, com controles de reprodução</string>
+</resources>

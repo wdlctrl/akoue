@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ak_c_index_tracks">INDEX: %1$s FAIXAS</string>
+    <string name="ak_c_sort_by_plays">[+ tocadas]</string>
+    <string name="ak_c_batch_done">[concluir]</string>
+    <string name="ak_c_batch_select">[selecionar]</string>
+    <string name="ak_c_import">[importar]</string>
+    <string name="ak_c_new_playlist">+ nova</string>
+    <string name="ak_c_showing_of">mostrando %1$s de %2$s</string>
+    <string name="ak_c_folders_indexed">%1$s diretórios indexados</string>
+    <plurals name="ak_c_filter_tracks">
+        <item quantity="one">filtro: %s encontrada</item>
+        <item quantity="other">filtro: %s encontradas</item>
+    </plurals>
+    <plurals name="ak_c_filter_albums">
+        <item quantity="one">filtro: %s álbum</item>
+        <item quantity="other">filtro: %s álbuns</item>
+    </plurals>
+    <plurals name="ak_c_filter_artists">
+        <item quantity="one">filtro: %s artista</item>
+        <item quantity="other">filtro: %s artistas</item>
+    </plurals>
+    <plurals name="ak_c_filter_genres">
+        <item quantity="one">filtro: %s gênero</item>
+        <item quantity="other">filtro: %s gêneros</item>
+    </plurals>
+
+    <string name="ak_c_empty">nada por aqui.</string>
+    <string name="ak_c_no_playlists">nenhuma playlist ainda.\ncrie uma ou importe um .m3u</string>
+    <string name="ak_c_no_match_track">nenhuma faixa corresponde a \"%1$s\"</string>
+    <string name="ak_c_no_match_album">nenhum álbum corresponde a \"%1$s\"</string>
+    <string name="ak_c_no_match_artist">nenhum artista corresponde a \"%1$s\"</string>
+    <string name="ak_c_no_match_genre">nenhum gênero corresponde a \"%1$s\"</string>
+    <string name="ak_c_no_match_playlist">nenhuma playlist corresponde a \"%1$s\"</string>
+    <string name="ak_c_no_match_folder">nenhuma pasta corresponde a \"%1$s\"</string>
+
+    <string name="ak_c_filter_hint">filtrar %1$s faixas, artistas...</string>
+
+    <string name="ak_c_swipe_add_to_playlist">+ ADICIONAR À PLAYLIST</string>
+
+    <string name="ak_c_back">voltar</string>
+    <string name="ak_c_played_times">tocada %1$s</string>
+    <string name="ak_c_playlist">playlist</string>
+    <string name="ak_c_queue_button">[fila: %1$d/%2$d • +%3$d]</string>
+    <string name="ak_c_queue">fila</string>
+</resources>

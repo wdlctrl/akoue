@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.auxio.widgets
 
 import android.appwidget.AppWidgetManager
@@ -28,10 +28,14 @@ import android.os.Bundle
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
 import org.oxycblt.auxio.BuildConfig
 import org.oxycblt.auxio.R
+import org.oxycblt.auxio.compose.UiPrefs
+import org.oxycblt.auxio.compose.artistLabel
+import org.oxycblt.auxio.compose.label
+import org.oxycblt.auxio.compose.techShort
 import org.oxycblt.auxio.music.resolve
-import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.state.RepeatMode
 import org.oxycblt.auxio.ui.UISettings
 import org.oxycblt.auxio.ui.UISettingsImpl
@@ -99,30 +103,26 @@ class WidgetProvider : AppWidgetProvider() {
         // Create and configure each possible layout for the widget. These dimensions seem
         // arbitrary, but they are actually the minimum dimensions required to fit all of
         // the widget elements, plus some leeway for text sizing.
-        val defaultLayout = newThinDockedLayout(context, uiSettings, state, pendingIntents)
+        UiPrefs.init(context)
         val views =
             mapOf(
-                SizeF(180f, 48f) to newThinStickLayout(context, state, pendingIntents),
-                SizeF(304f, 48f) to newWideStickLayout(context, state, pendingIntents),
-                SizeF(180f, 80f) to newThinWaferLayout(context, uiSettings, state, pendingIntents),
-                SizeF(304f, 80f) to newWideWaferLayout(context, uiSettings, state, pendingIntents),
-                SizeF(180f, 152f) to defaultLayout,
-                SizeF(304f, 152f) to
-                    newWideDockedLayout(context, uiSettings, state, pendingIntents),
-                SizeF(180f, 272f) to newThinPaneLayout(context, uiSettings, state, pendingIntents),
-                SizeF(304f, 272f) to newWidePaneLayout(context, uiSettings, state, pendingIntents),
+                SizeF(180f, 48f) to newBarLayout(context, state, pendingIntents, wide = false),
+                SizeF(304f, 48f) to newBarLayout(context, state, pendingIntents, wide = true),
+                SizeF(180f, 80f) to newStripLayout(context, state, pendingIntents, wide = false),
+                SizeF(304f, 80f) to newStripLayout(context, state, pendingIntents, wide = true),
+                SizeF(180f, 152f) to newCardLayout(context, state, pendingIntents, wide = false),
+                SizeF(304f, 152f) to newCardLayout(context, state, pendingIntents, wide = true),
+                SizeF(180f, 272f) to newPosterLayout(context, state, pendingIntents, wide = false),
+                SizeF(304f, 272f) to newPosterLayout(context, state, pendingIntents, wide = true),
             )
 
         // This is the order in which we will disable cover art layouts if they exceed the
         // maximum bitmap memory usage. (See the comment in the loop below for more info.)
         val victims =
             mutableSetOf(
-                R.layout.widget_wafer_thin,
-                R.layout.widget_wafer_wide,
-                R.layout.widget_pane_thin,
-                R.layout.widget_pane_wide,
-                R.layout.widget_docked_thin,
-                R.layout.widget_docked_wide,
+                R.layout.ak_widget_strip,
+                R.layout.ak_widget_card,
+                R.layout.ak_widget_poster,
             )
 
         // Manually update AppWidgetManager with the new views.
@@ -148,8 +148,9 @@ class WidgetProvider : AppWidgetProvider() {
                 // art
                 // in order of least to most commonly used until it actually works.
                 val victim = victims.first()
-                val view = views.entries.find { it.value.layoutId == victim } ?: continue
-                view.value.discardCover(context)
+                views.values
+                    .filter { it.layoutId == victim }
+                    .forEach { it.setImageViewBitmap(R.id.widget_cover, null) }
                 victims.remove(victim)
             } catch (e: Exception) {
                 // Layout update failed, gracefully degrade to the default widget.
@@ -169,7 +170,7 @@ class WidgetProvider : AppWidgetProvider() {
      */
     fun reset(context: Context, uiSettings: UISettings) {
         L.d("Using default layout")
-        val layout = newDefaultLayout(context, uiSettings)
+        val layout = newDefaultLayout(context)
         AppWidgetManager.getInstance(context)
             .updateAppWidget(ComponentName(context, this::class.java), layout)
     }
@@ -188,321 +189,148 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     // --- LAYOUTS ---
+    // akoue look: black card, Inter + JetBrains Mono, white round play button like the mini
+    // player, shuffle/repeat lit in the accent chosen in the app.
 
-    private fun newDefaultLayout(context: Context, uiSettings: UISettings) =
-        newRemoteViews(context, R.layout.widget_default)
-            .setupBackground(uiSettings)
-            .setupBackground(uiSettings)
+    private fun newDefaultLayout(context: Context) =
+        newRemoteViews(context, R.layout.ak_widget_default)
 
-    private fun newThinStickLayout(
+    /** One row: title, artist and play/next (plus prev when it's wide). */
+    private fun newBarLayout(
         context: Context,
         state: WidgetComponent.PlaybackState,
         pendingIntents: WidgetPendingIntents,
+        wide: Boolean,
     ) =
-        newRemoteViews(context, R.layout.widget_stick_thin, pendingIntents.main)
+        newRemoteViews(context, R.layout.ak_widget_bar, pendingIntents.main)
+            .setupText(context, state)
             .setupTimelineControls(pendingIntents, state)
+            .showIf(R.id.widget_skip_prev, wide)
 
-    private fun newWideStickLayout(
+    /** Small cover, text and prev/play/next in one row. Narrow: no cover and no prev. */
+    private fun newStripLayout(
         context: Context,
         state: WidgetComponent.PlaybackState,
         pendingIntents: WidgetPendingIntents,
+        wide: Boolean,
     ) =
-        newRemoteViews(context, R.layout.widget_stick_wide, pendingIntents.main)
-            .setupFullControls(pendingIntents, state)
-
-    private fun newThinWaferLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_wafer_thin, pendingIntents.main)
-            .setupBackground(uiSettings)
-            .setupCover(context, state.takeIf { canDisplayWaferCover(uiSettings) })
-            .setupFillingCover(uiSettings)
+        newRemoteViews(context, R.layout.ak_widget_strip, pendingIntents.main)
+            .setupCover(context, state.takeIf { wide })
+            .setupText(context, state)
             .setupTimelineControls(pendingIntents, state)
+            .showIf(R.id.widget_cover, wide)
+            .showIf(R.id.widget_skip_prev, wide)
 
-    private fun newWideWaferLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_wafer_wide, pendingIntents.main)
-            .setupBackground(uiSettings)
-            .setupCover(context, state.takeIf { canDisplayWaferCover(uiSettings) })
-            .setupFillingCover(uiSettings)
-            .setupFullControls(pendingIntents, state)
-
-    private fun newThinDockedLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_docked_thin, pendingIntents.main)
-            .setupBar(uiSettings)
-            .setupCover(context, state)
-            .setupTimelineControls(pendingIntents, state)
-
-    private fun newWideDockedLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_docked_wide, pendingIntents.main)
-            .setupBar(uiSettings)
-            .setupCover(context, state)
-            .setupFullControls(pendingIntents, state)
-
-    private fun newThinPaneLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_pane_thin, pendingIntents.main)
-            .setupBackground(uiSettings)
-            .setupPlaybackState(context, state)
-            .setupTimelineControls(pendingIntents, state)
-
-    private fun newWidePaneLayout(
-        context: Context,
-        uiSettings: UISettings,
-        state: WidgetComponent.PlaybackState,
-        pendingIntents: WidgetPendingIntents,
-    ) =
-        newRemoteViews(context, R.layout.widget_pane_wide, pendingIntents.main)
-            .setupBackground(uiSettings)
-            .setupPlaybackState(context, state)
-            .setupFullControls(pendingIntents, state)
-
-    /**
-     * Set up the control bar in a [RemoteViews] layout that contains one. This is a kind of
-     * "floating" drawable that sits in front of the cover and contains the controls.
-     */
-    private fun RemoteViews.setupBar(uiSettings: UISettings): RemoteViews {
-        // Below API 31, enable a rounded bar only if round mode is enabled.
-        // On API 31+, the bar should always be round in order to fit in with other widgets.
-        val background =
-            if (useRoundedRemoteViews(uiSettings)) {
-                R.drawable.ui_widget_bg_round
-            } else {
-                R.drawable.ui_widget_bg_sharp
-            }
-        setBackgroundResource(R.id.widget_controls, background)
+    private fun RemoteViews.showIf(id: Int, visible: Boolean): RemoteViews {
+        if (!visible) setViewVisibility(id, View.GONE)
         return this
     }
 
-    /**
-     * Set up the background in a [RemoteViews] layout that contains one. This is largely
-     * self-explanatory, being a solid-color background that sits behind the cover and controls.
-     */
-    private fun RemoteViews.setupBackground(uiSettings: UISettings): RemoteViews {
-        // Below API 31, enable a rounded background only if round mode is enabled.
-        // On API 31+, the background should always be round in order to fit in with other
-        // widgets.
-        val background =
-            if (useRoundedRemoteViews(uiSettings)) {
-                R.drawable.ui_widget_bg_round
-            } else {
-                R.drawable.ui_widget_bg_sharp
-            }
-        setBackgroundResource(android.R.id.background, background)
-        return this
-    }
+    /** Cover beside the title, controls underneath. Shuffle/repeat only when it's wide. */
+    private fun newCardLayout(
+        context: Context,
+        state: WidgetComponent.PlaybackState,
+        pendingIntents: WidgetPendingIntents,
+        wide: Boolean,
+    ) =
+        newRemoteViews(context, R.layout.ak_widget_card, pendingIntents.main)
+            .setupCover(context, state)
+            .setupText(context, state)
+            .setupDot()
+            .setupControls(pendingIntents, state, wide)
 
-    /**
-     * Set up the album cover in a [RemoteViews] layout that contains one.
-     *
-     * @param context [Context] required to set up the view.
-     * @param state Current [WidgetComponent.PlaybackState] to display.
-     */
+    /** Big cover on top, text and controls underneath. */
+    private fun newPosterLayout(
+        context: Context,
+        state: WidgetComponent.PlaybackState,
+        pendingIntents: WidgetPendingIntents,
+        wide: Boolean,
+    ) =
+        newRemoteViews(context, R.layout.ak_widget_poster, pendingIntents.main)
+            .setupCover(context, state)
+            .setupText(context, state)
+            .setupDot()
+            .setupControls(pendingIntents, state, wide)
+
     private fun RemoteViews.setupCover(
         context: Context,
         state: WidgetComponent.PlaybackState?,
     ): RemoteViews {
-        if (state == null) {
-            setImageViewBitmap(R.id.widget_cover, null)
-            setContentDescription(R.id.widget_cover, null)
-            return this
-        }
-
-        if (state.cover != null) {
-            setImageViewBitmap(R.id.widget_cover, state.cover)
-            setContentDescription(
-                R.id.widget_cover,
-                context.getString(
-                    R.string.desc_album_cover,
-                    state.song.album.name.resolve(context),
-                ),
-            )
-        } else {
-            discardCover(context)
-        }
-
+        // Skip the bitmap when the cover is hidden, so it doesn't count against the memory limit.
+        if (state == null) return this
+        val cover = state.cover ?: generatedCover(context, state.song)
+        setImageViewBitmap(R.id.widget_cover, cover)
+        setContentDescription(
+            R.id.widget_cover,
+            context.getString(R.string.desc_album_cover, state.song.album.name.resolve(context)),
+        )
         return this
     }
 
-    private fun RemoteViews.discardCover(context: Context) {
-        setImageViewResource(R.id.widget_cover, R.drawable.ic_remote_default_cover_24)
-        setContentDescription(R.id.widget_cover, context.getString(R.string.desc_no_cover))
-    }
-
-    private fun RemoteViews.setupFillingCover(uiSettings: UISettings): RemoteViews {
-        // Below API 31, enable a rounded background only if round mode is enabled.
-        // On API 31+, the background should always be round in order to fit in with other
-        // widgets.
-        val background =
-            if (useRoundedRemoteViews(uiSettings)) {
-                R.drawable.ui_widget_bg_round
-            } else {
-                R.drawable.ui_widget_bg_sharp
-            }
-        setBackgroundResource(R.id.widget_cover, background)
-        return this
-    }
-
-    /**
-     * Set up the album cover, song title, and artist name in a [RemoteViews] layout that contains
-     * them.
-     *
-     * @param context [Context] required to set up the view.
-     * @param state Current [WidgetComponent.PlaybackState] to display.
-     */
-    private fun RemoteViews.setupPlaybackState(
+    /** Title, and "artist • FLAC • 48kHz" like the mini player. */
+    private fun RemoteViews.setupText(
         context: Context,
         state: WidgetComponent.PlaybackState,
     ): RemoteViews {
-        setupCover(context, state)
-        setTextViewText(R.id.widget_song, state.song.name.resolve(context))
-        setTextViewText(R.id.widget_artist, state.song.artists.resolveNames(context))
-        return this
-    }
-
-    /**
-     * Set up the play/pause button in a [RemoteViews] layout that contains one.
-     *
-     * @param pendingIntents Shared control actions for this widget update.
-     * @param state Current [WidgetComponent.PlaybackState] to display.
-     */
-    private fun RemoteViews.setupBasicControls(
-        pendingIntents: WidgetPendingIntents,
-        state: WidgetComponent.PlaybackState,
-    ): RemoteViews {
-        // Hook the play/pause button to the play/pause broadcast that will be recognized
-        // by PlaybackService.
-        setOnClickPendingIntent(
-            R.id.widget_play_pause,
-            pendingIntents.playPause,
+        setTextViewText(R.id.widget_song, state.song.label(context))
+        setTextViewText(
+            R.id.widget_artist,
+            listOf(state.song.artistLabel(context), state.song.techShort())
+                .filter { it.isNotBlank() }
+                .joinToString(" • "),
         )
-
-        // Set up the play/pause button appearance. Like the Android 13 media controls, use
-        // a circular FAB when paused, and a squircle FAB when playing. This does require us
-        // to disable the ripple animation sadly, as  it will glitch when this is used. The
-        // shape change should act as a similar signal.
-        val icon: Int
-        val background: Int
-        if (state.isPlaying) {
-            icon = R.drawable.ic_pause_24
-            background = R.drawable.ui_remote_fab_container_playing
-        } else {
-            icon = R.drawable.ic_play_24
-            background = R.drawable.ui_remote_fab_container_paused
-        }
-
-        setImageViewResource(R.id.widget_play_pause, icon)
-        setBackgroundResource(R.id.widget_play_pause, background)
-
         return this
     }
 
-    /**
-     * Set up the play/pause and skip previous/next button in a [RemoteViews] layout that contains
-     * them.
-     *
-     * @param pendingIntents Shared control actions for this widget update.
-     * @param state Current [WidgetComponent.PlaybackState] to display.
-     */
+    private fun RemoteViews.setupDot(): RemoteViews {
+        setInt(R.id.widget_dot, "setColorFilter", UiPrefs.accent.main.toArgb())
+        return this
+    }
+
     private fun RemoteViews.setupTimelineControls(
         pendingIntents: WidgetPendingIntents,
         state: WidgetComponent.PlaybackState,
     ): RemoteViews {
-        // Timeline controls contain the basic controls, set those up
-        setupBasicControls(pendingIntents, state)
+        setOnClickPendingIntent(R.id.widget_play_pause, pendingIntents.playPause)
+        setImageViewResource(
+            R.id.widget_play_pause,
+            if (state.isPlaying) R.drawable.ak_w_pause else R.drawable.ak_w_play,
+        )
         // Timeline elements should always be left-to-right.
         setLayoutDirection(R.id.widget_controls, View.LAYOUT_DIRECTION_LTR)
-        // Hook the skip buttons to the respective broadcasts that can be recognized
-        // by PlaybackService.
-        setOnClickPendingIntent(
-            R.id.widget_skip_prev,
-            pendingIntents.skipPrevious,
-        )
-        setOnClickPendingIntent(
-            R.id.widget_skip_next,
-            pendingIntents.skipNext,
-        )
+        setOnClickPendingIntent(R.id.widget_skip_prev, pendingIntents.skipPrevious)
+        setOnClickPendingIntent(R.id.widget_skip_next, pendingIntents.skipNext)
         return this
     }
 
-    /**
-     * Set up the play/pause, skip previous/next, and repeat/shuffle buttons in a [RemoteViews] that
-     * contains them.
-     *
-     * @param pendingIntents Shared control actions for this widget update.
-     * @param state Current [WidgetComponent.PlaybackState] to display.
-     */
-    private fun RemoteViews.setupFullControls(
+    private fun RemoteViews.setupControls(
         pendingIntents: WidgetPendingIntents,
         state: WidgetComponent.PlaybackState,
+        wide: Boolean,
     ): RemoteViews {
-        // Full controls contain timeline controls, make are set those.
         setupTimelineControls(pendingIntents, state)
-
-        // Hook the repeat/shuffle buttons to the respective broadcasts that can
-        // be recognized by PlaybackService.
-        setOnClickPendingIntent(
+        if (!wide) {
+            setViewVisibility(R.id.widget_shuffle, View.GONE)
+            setViewVisibility(R.id.widget_repeat, View.GONE)
+            return this
+        }
+        val on = UiPrefs.accent.main.toArgb()
+        val off = OFF_COLOR
+        setOnClickPendingIntent(R.id.widget_shuffle, pendingIntents.shuffle)
+        setInt(R.id.widget_shuffle, "setColorFilter", if (state.isShuffled) on else off)
+        setOnClickPendingIntent(R.id.widget_repeat, pendingIntents.repeat)
+        setImageViewResource(
             R.id.widget_repeat,
-            pendingIntents.repeat,
+            if (state.repeatMode == RepeatMode.TRACK) R.drawable.ak_w_repeat_one
+            else R.drawable.ak_w_repeat,
         )
-        setOnClickPendingIntent(
-            R.id.widget_shuffle,
-            pendingIntents.shuffle,
+        setInt(
+            R.id.widget_repeat,
+            "setColorFilter",
+            if (state.repeatMode == RepeatMode.NONE) off else on,
         )
-
-        // Set up the repeat/shuffle buttons. When working with RemoteViews, we will
-        // need to hard-code different accent tinting configurations, as stateful drawables
-        // are unsupported.
-        val repeatRes =
-            when (state.repeatMode) {
-                RepeatMode.NONE -> R.drawable.ic_repeat_off_24
-                RepeatMode.ALL -> R.drawable.ic_repeat_on_24
-                RepeatMode.TRACK -> R.drawable.ic_repeat_one_24
-            }
-        setImageViewResource(R.id.widget_repeat, repeatRes)
-
-        val shuffleRes =
-            when {
-                state.isShuffled -> R.drawable.ic_shuffle_on_24
-                else -> R.drawable.ic_shuffle_off_24
-            }
-        setImageViewResource(R.id.widget_shuffle, shuffleRes)
-
         return this
     }
-
-    private fun useRoundedRemoteViews(uiSettings: UISettings) =
-        uiSettings.roundMode || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-    private fun canDisplayWaferCover(uiSettings: UISettings) =
-        // We cannot display album covers in the wafer-style widget when round mode is enabled
-        // below Android 12, as:
-        // - We cannot rely on system widget corner clipping, like on Android 12+
-        // - We cannot manually clip the widget ourselves due to broken clipToOutline support
-        // - We cannot determine the exact widget height that would allow us to clip the loaded
-        // image itself
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || !uiSettings.roundMode
 
     companion object {
         /**
@@ -511,5 +339,8 @@ class WidgetProvider : AppWidgetProvider() {
          * [WidgetComponent].
          */
         const val ACTION_WIDGET_UPDATE = BuildConfig.APPLICATION_ID + ".action.WIDGET_UPDATE"
+
+        /** Zinc 500, for shuffle/repeat when off. */
+        private const val OFF_COLOR = 0xFF71717A.toInt()
     }
 }

@@ -18,6 +18,7 @@
 package org.oxycblt.auxio.compose
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,9 +51,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.music.IndexingState
 import org.oxycblt.auxio.music.MusicViewModel
@@ -100,7 +103,7 @@ fun AppRoot() {
 
     val player =
         PlayerUi(song, isPlaying, positionDs.dsToMs(), repeatMode, shuffled, queueList, queueIndex)
-    val indexingLabel = indexingLabel(indexing)
+    val indexingLabel = indexingLabel(context, indexing)
     val configured = sourceState.configured
 
     // --- Playlist import / export through the Storage Access Framework ---
@@ -133,7 +136,7 @@ fun AppRoot() {
     val message by music.playlistMessage.flow.collectAsStateWithLifecycle()
     LaunchedEffect(message) {
         val m = music.playlistMessage.consume() ?: return@LaunchedEffect
-        messageText(m)?.let(app::showToast)
+        messageText(context, m)?.let(app::showToast)
     }
     val decision by music.playlistDecision.flow.collectAsStateWithLifecycle()
     LaunchedEffect(decision) {
@@ -142,7 +145,11 @@ fun AppRoot() {
         // backend proposes the file's name, which would silently rename the user's playlist).
         when (val d = music.playlistDecision.consume()) {
             is PlaylistDecision.New ->
-                music.createPlaylist(d.template ?: "Importada", d.songs, d.reason)
+                music.createPlaylist(
+                    d.template ?: context.getString(R.string.ak_b_imported_playlist_name),
+                    d.songs,
+                    d.reason,
+                )
             is PlaylistDecision.Rename ->
                 music.renamePlaylist(d.playlist, d.playlist.name.raw, d.applySongs, d.reason)
             else -> {}
@@ -155,7 +162,7 @@ fun AppRoot() {
 
     // --- Deleting files (may need the system's consent dialog) ---
     fun onDeleted() {
-        app.showToast("Arquivo apagado")
+        app.showToast(context.getString(R.string.ak_b_file_deleted))
         music.refresh()
     }
     var pendingDelete by remember { mutableStateOf<Pair<Song, Boolean>?>(null) }
@@ -171,8 +178,12 @@ fun AppRoot() {
                 // Android 10: consent granted, now the delete itself can go through.
                 when (val r = SongDeleter.delete(context, s)) {
                     DeleteResult.Done -> onDeleted()
-                    is DeleteResult.Failed -> app.showToast("Não foi possível apagar: ${r.reason}")
-                    is DeleteResult.NeedsConsent -> app.showToast("Não foi possível apagar")
+                    is DeleteResult.Failed ->
+                        app.showToast(
+                            context.getString(R.string.ak_b_delete_failed_reason, r.reason),
+                        )
+                    is DeleteResult.NeedsConsent ->
+                        app.showToast(context.getString(R.string.ak_b_delete_failed))
                 }
             }
         }
@@ -180,7 +191,8 @@ fun AppRoot() {
     fun deleteSong(s: Song) {
         when (val r = SongDeleter.delete(context, s)) {
             DeleteResult.Done -> onDeleted()
-            is DeleteResult.Failed -> app.showToast("Não foi possível apagar: ${r.reason}")
+            is DeleteResult.Failed ->
+                app.showToast(context.getString(R.string.ak_b_delete_failed_reason, r.reason))
             is DeleteResult.NeedsConsent -> {
                 pendingDelete = s to r.retry
                 deleteLauncher.launch(IntentSenderRequest.Builder(r.sender).build())
@@ -223,10 +235,10 @@ fun AppRoot() {
             playGenre = { playParent(it) { it.songs.visible(hidden) } },
             playPlaylist = {
                 val songs = it.songs.visible(hidden)
-                if (songs.isEmpty()) app.showToast("Playlist vazia")
+                if (songs.isEmpty()) app.showToast(context.getString(R.string.ak_b_playlist_empty))
                 else {
                     if (songs.size == it.songs.size) playback.play(it) else playback.play(songs)
-                    app.showToast("Tocando: ${it.name.raw}")
+                    app.showToast(context.getString(R.string.ak_b_now_playing, it.name.raw))
                 }
             },
             importPlaylist = {
@@ -340,12 +352,20 @@ fun AppRoot() {
                                 onSave = {
                                     app.openDrawerFor(
                                         app.selected.toList(),
-                                        "${app.selected.size} faixas selecionadas",
+                                        context.plural(
+                                            R.plurals.ak_b_tracks_selected,
+                                            app.selected.size,
+                                        ),
                                     )
                                 },
                                 onQueue = {
                                     playback.addToQueue(app.selected.toList())
-                                    app.showToast("+${app.selected.size} na fila")
+                                    app.showToast(
+                                        context.getString(
+                                            R.string.ak_b_added_to_queue_count,
+                                            formatCount(app.selected.size),
+                                        ),
+                                    )
                                     app.exitBatch()
                                 },
                             )
@@ -405,10 +425,18 @@ fun AppRoot() {
                         onAssign = { pl ->
                             val fresh = songs.filterNot { pl.songs.contains(it) }
                             if (fresh.isEmpty()) {
-                                app.showToast("Já está em \"${pl.name.raw}\"")
+                                app.showToast(
+                                    context.getString(R.string.ak_b_already_in, pl.name.raw),
+                                )
                             } else {
                                 music.addToPlaylist(fresh, pl)
-                                app.showToast("+${fresh.size} em \"${pl.name.raw}\"")
+                                app.showToast(
+                                    context.getString(
+                                        R.string.ak_b_added_to_playlist_count,
+                                        formatCount(fresh.size),
+                                        pl.name.raw,
+                                    ),
+                                )
                             }
                             app.drawer = null
                             app.exitBatch()
@@ -416,8 +444,14 @@ fun AppRoot() {
                         onCreate = { name ->
                             music.createPlaylist(name, songs)
                             app.showToast(
-                                if (songs.isEmpty()) "Playlist \"$name\" criada"
-                                else "Criada \"$name\" (${plural(songs.size, "faixa", "faixas")})",
+                                if (songs.isEmpty())
+                                    context.getString(R.string.ak_b_playlist_created, name)
+                                else
+                                    context.getString(
+                                        R.string.ak_b_playlist_created_with,
+                                        name,
+                                        context.plural(R.plurals.ak_tracks, songs.size),
+                                    ),
                             )
                             app.drawer = null
                             app.exitBatch()
@@ -444,11 +478,11 @@ fun AppRoot() {
                             }
                             PlaylistAction.PlayNext -> {
                                 playback.playNext(pl.songs.visible(hidden))
-                                app.showToast("Tocará em seguida")
+                                app.showToast(context.getString(R.string.ak_b_will_play_next))
                             }
                             PlaylistAction.Queue -> {
                                 playback.addToQueue(pl.songs.visible(hidden))
-                                app.showToast("Adicionada à fila")
+                                app.showToast(context.getString(R.string.ak_b_added_to_queue))
                             }
                             is PlaylistAction.Rename -> music.renamePlaylist(pl, action.name)
                             is PlaylistAction.Export -> {
@@ -479,11 +513,11 @@ fun AppRoot() {
                         when (action) {
                             SongAction.PlayNext -> {
                                 playback.playNext(s)
-                                app.showToast("Tocará em seguida")
+                                app.showToast(context.getString(R.string.ak_b_will_play_next))
                             }
                             SongAction.Queue -> {
                                 playback.addToQueue(s)
-                                app.showToast("Adicionada à fila")
+                                app.showToast(context.getString(R.string.ak_b_added_to_queue))
                             }
                             SongAction.AddToPlaylist ->
                                 app.openDrawerFor(
@@ -499,7 +533,10 @@ fun AppRoot() {
                             SongAction.Hide -> {
                                 library.hide(s)
                                 val uid = s.uid.toString()
-                                app.showToast("Removida da biblioteca", "desfazer") {
+                                app.showToast(
+                                    context.getString(R.string.ak_b_removed_from_library),
+                                    context.getString(R.string.ak_b_undo),
+                                ) {
                                     library.hiddenEntries.value
                                         .lastOrNull { it.uid == uid }
                                         ?.let(library::restoreHidden)
@@ -526,7 +563,10 @@ fun AppRoot() {
                             app.removeRequest = null
                             val before = pl.songs
                             library.removeFromPlaylist(pl, removal.song)
-                            app.showToast("Removida de \"${pl.name.raw}\"", "desfazer") {
+                            app.showToast(
+                                context.getString(R.string.ak_b_removed_from, pl.name.raw),
+                                context.getString(R.string.ak_b_undo),
+                            ) {
                                 library.restorePlaylist(pl, before)
                             }
                         },
@@ -590,7 +630,7 @@ private fun RouteContent(
         is Route.FolderDetail -> {
             val folder = snapshot.folders.firstOrNull { it.key == route.folderKey }
             if (folder != null) FolderDetail(folder, currentSong, detailActions)
-            else EmptyState("pasta não encontrada")
+            else EmptyState(stringResource(R.string.ak_b_folder_not_found))
         }
         Route.Settings -> sourceContent()
         is Route.EditTags -> {
@@ -605,28 +645,34 @@ private fun fileNameFor(name: String): String {
     return "${slug.ifEmpty { "playlist" }}.m3u"
 }
 
-private fun indexingLabel(state: IndexingState?): String? =
+private fun indexingLabel(context: Context, state: IndexingState?): String? =
     when (state) {
         is IndexingState.Indexing ->
             when (val p = state.progress) {
                 is IndexingProgress.Songs ->
-                    "INDEXANDO: ${formatCount(p.loaded)}/${formatCount(p.explored)}"
-                else -> "INDEXANDO: montando biblioteca..."
+                    context.getString(
+                        R.string.ak_b_indexing_progress,
+                        formatCount(p.loaded),
+                        formatCount(p.explored),
+                    )
+                else -> context.getString(R.string.ak_b_indexing_building)
             }
         is IndexingState.Completed ->
-            state.error?.let { "ERRO NO ÍNDICE: ${it.javaClass.simpleName}" }
+            state.error?.let {
+                context.getString(R.string.ak_b_index_error, it.javaClass.simpleName)
+            }
         null -> null
     }
 
 /** Messages for actions that already show their own, more specific toast return null. */
-private fun messageText(m: PlaylistMessage): String? =
+private fun messageText(context: Context, m: PlaylistMessage): String? =
     when (m) {
         PlaylistMessage.NewPlaylistSuccess -> null
-        PlaylistMessage.ImportSuccess -> "Playlist importada"
-        PlaylistMessage.ImportFailed -> "Falha ao importar .m3u"
-        PlaylistMessage.RenameSuccess -> "Playlist renomeada"
-        PlaylistMessage.DeleteSuccess -> "Playlist excluída"
+        PlaylistMessage.ImportSuccess -> R.string.ak_b_playlist_imported
+        PlaylistMessage.ImportFailed -> R.string.ak_b_import_failed
+        PlaylistMessage.RenameSuccess -> R.string.ak_b_playlist_renamed
+        PlaylistMessage.DeleteSuccess -> R.string.ak_b_playlist_deleted
         PlaylistMessage.AddSuccess -> null
-        PlaylistMessage.ExportSuccess -> "Playlist exportada"
-        PlaylistMessage.ExportFailed -> "Falha ao exportar"
-    }
+        PlaylistMessage.ExportSuccess -> R.string.ak_b_playlist_exported
+        PlaylistMessage.ExportFailed -> R.string.ak_b_export_failed
+    }?.let { context.getString(it) }

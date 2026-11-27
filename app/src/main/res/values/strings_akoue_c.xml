@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- akoue: home, rows and player strings. -->
+<resources>
+    <!-- Home header and sub-bar -->
+    <string name="ak_c_index_tracks">INDEX: %1$s TRACKS</string>
+    <string name="ak_c_sort_by_plays">[+ played]</string>
+    <string name="ak_c_batch_done">[done]</string>
+    <string name="ak_c_batch_select">[select]</string>
+    <string name="ak_c_import">[import]</string>
+    <string name="ak_c_new_playlist">+ new</string>
+    <string name="ak_c_showing_of">showing %1$s of %2$s</string>
+    <string name="ak_c_folders_indexed">%1$s indexed folders</string>
+    <plurals name="ak_c_filter_tracks">
+        <item quantity="one">filter: %s found</item>
+        <item quantity="other">filter: %s found</item>
+    </plurals>
+    <plurals name="ak_c_filter_albums">
+        <item quantity="one">filter: %s album</item>
+        <item quantity="other">filter: %s albums</item>
+    </plurals>
+    <plurals name="ak_c_filter_artists">
+        <item quantity="one">filter: %s artist</item>
+        <item quantity="other">filter: %s artists</item>
+    </plurals>
+    <plurals name="ak_c_filter_genres">
+        <item quantity="one">filter: %s genre</item>
+        <item quantity="other">filter: %s genres</item>
+    </plurals>
+
+    <!-- Empty states -->
+    <string name="ak_c_empty">nothing here.</string>
+    <string name="ak_c_no_playlists">no playlists yet.\ncreate one or import a .m3u</string>
+    <string name="ak_c_no_match_track">no track matches \"%1$s\"</string>
+    <string name="ak_c_no_match_album">no album matches \"%1$s\"</string>
+    <string name="ak_c_no_match_artist">no artist matches \"%1$s\"</string>
+    <string name="ak_c_no_match_genre">no genre matches \"%1$s\"</string>
+    <string name="ak_c_no_match_playlist">no playlist matches \"%1$s\"</string>
+    <string name="ak_c_no_match_folder">no folder matches \"%1$s\"</string>
+
+    <!-- Filter field -->
+    <string name="ak_c_filter_hint">filter %1$s tracks, artists...</string>
+
+    <!-- Rows -->
+    <string name="ak_c_swipe_add_to_playlist">+ ADD TO PLAYLIST</string>
+
+    <!-- Player -->
+    <string name="ak_c_back">back</string>
+    <string name="ak_c_played_times">played %1$s</string>
+    <string name="ak_c_playlist">playlist</string>
+    <string name="ak_c_queue_button">[queue: %1$d/%2$d • +%3$d]</string>
+    <string name="ak_c_queue">queue</string>
+</resources>

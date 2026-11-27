@@ -17,6 +17,7 @@
  */
 package org.oxycblt.auxio.compose
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
@@ -73,13 +76,13 @@ import org.oxycblt.musikr.Genre
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 
-enum class HomeTab(val title: String) {
-    TRACKS("faixas"),
-    ALBUMS("álbuns"),
-    ARTISTS("artistas"),
-    GENRES("gêneros"),
-    PLAYLISTS("playlists"),
-    FOLDERS("pastas"),
+enum class HomeTab(@StringRes val title: Int) {
+    TRACKS(R.string.ak_tab_tracks),
+    ALBUMS(R.string.ak_tab_albums),
+    ARTISTS(R.string.ak_tab_artists),
+    GENRES(R.string.ak_tab_genres),
+    PLAYLISTS(R.string.ak_tab_playlists),
+    FOLDERS(R.string.ak_tab_folders),
 }
 
 /** Actions the home screen needs from the outside world (ViewModels). */
@@ -125,7 +128,8 @@ fun HomeScreen(
                     ),
             )
             ConsoleLabel(
-                indexingLabel ?: "INDEX: ${formatCount(snapshot.totalSongs)} FAIXAS",
+                indexingLabel
+                    ?: stringResource(R.string.ak_c_index_tracks, formatCount(snapshot.totalSongs)),
                 Modifier.padding(start = 8.dp).weight(1f),
             )
             IconBtn(
@@ -138,7 +142,7 @@ fun HomeScreen(
         }
 
         PanoramaHeader(
-            titles = tabs.map { it.title },
+            titles = tabs.map { stringResource(it.title) },
             page = page,
             offset = pager.currentPageOffsetFraction,
             onSelect = { scope.launch { pager.animateScrollToPage(it) } },
@@ -160,22 +164,28 @@ fun HomeScreen(
                 when (tabs[page]) {
                     HomeTab.TRACKS -> {
                         ConsoleButton(
-                            "[+ tocadas]",
+                            stringResource(R.string.ak_c_sort_by_plays),
                             onClick = { app.sortByPlays = !app.sortByPlays },
                             active = app.sortByPlays,
                         )
                         Spacer(Modifier.size(6.dp))
                         ConsoleButton(
-                            if (app.batchMode) "[concluir]" else "[selecionar]",
+                            stringResource(
+                                if (app.batchMode) R.string.ak_c_batch_done
+                                else R.string.ak_c_batch_select,
+                            ),
                             onClick = { app.toggleBatch() },
                             active = app.batchMode,
                         )
                     }
                     HomeTab.PLAYLISTS -> {
-                        ConsoleButton("[importar]", onClick = actions.importPlaylist)
+                        ConsoleButton(
+                            stringResource(R.string.ak_c_import),
+                            onClick = actions.importPlaylist,
+                        )
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            "+ nova",
+                            stringResource(R.string.ak_c_new_playlist),
                             style = mono(11, Z.Bg, FontWeight.Medium),
                             modifier =
                                 Modifier.background(Z.White, RoundedCornerShape(8.dp))
@@ -197,7 +207,10 @@ fun HomeScreen(
             when (tabs[index]) {
                 HomeTab.TRACKS -> TracksPage(filtered, currentSong, actions)
                 HomeTab.ALBUMS ->
-                    SimpleList(filtered.albums, emptyText = emptyText(filtered.query, "álbum")) {
+                    SimpleList(
+                        filtered.albums,
+                        emptyText = emptyText(filtered.query, R.string.ak_c_no_match_album),
+                    ) {
                         AlbumRow(
                             it,
                             onClick = { app.push(Route.AlbumDetail(it)) },
@@ -205,7 +218,10 @@ fun HomeScreen(
                         )
                     }
                 HomeTab.ARTISTS ->
-                    SimpleList(filtered.artists, emptyText = emptyText(filtered.query, "artista")) {
+                    SimpleList(
+                        filtered.artists,
+                        emptyText = emptyText(filtered.query, R.string.ak_c_no_match_artist),
+                    ) {
                         ArtistRow(
                             it,
                             onClick = { app.push(Route.ArtistDetail(it)) },
@@ -213,7 +229,10 @@ fun HomeScreen(
                         )
                     }
                 HomeTab.GENRES ->
-                    SimpleList(filtered.genres, emptyText = emptyText(filtered.query, "gênero")) {
+                    SimpleList(
+                        filtered.genres,
+                        emptyText = emptyText(filtered.query, R.string.ak_c_no_match_genre),
+                    ) {
                         GenreRow(
                             it,
                             onClick = { app.push(Route.GenreDetail(it)) },
@@ -226,9 +245,8 @@ fun HomeScreen(
                         spacing = 10,
                         horizontal = 20,
                         emptyText =
-                            if (filtered.query.isEmpty())
-                                "nenhuma playlist ainda.\ncrie uma ou importe um .m3u"
-                            else emptyText(filtered.query, "playlist"),
+                            if (filtered.query.isEmpty()) stringResource(R.string.ak_c_no_playlists)
+                            else emptyText(filtered.query, R.string.ak_c_no_match_playlist),
                     ) {
                         PlaylistCard(
                             it,
@@ -242,7 +260,7 @@ fun HomeScreen(
                         filtered.folders,
                         spacing = 8,
                         horizontal = 20,
-                        emptyText = emptyText(filtered.query, "pasta"),
+                        emptyText = emptyText(filtered.query, R.string.ak_c_no_match_folder),
                     ) {
                         FolderRow(it) { app.push(Route.FolderDetail(it.key)) }
                     }
@@ -254,26 +272,34 @@ fun HomeScreen(
     }
 }
 
-private fun emptyText(query: String, what: String) =
-    if (query.isEmpty()) "nada por aqui." else "nenhum(a) $what corresponde a \"$query\""
+@Composable
+private fun emptyText(query: String, @StringRes noMatch: Int) =
+    if (query.isEmpty()) stringResource(R.string.ak_c_empty) else stringResource(noMatch, query)
 
+@Composable
 private fun counterFor(tab: HomeTab, snap: LibrarySnapshot, f: FilteredLibrary): String {
     val filtering = f.query.isNotEmpty()
     return when (tab) {
         HomeTab.TRACKS ->
-            if (filtering) "filtro: ${formatCount(f.songs.size)} encontrada(s)"
-            else "mostrando ${formatCount(f.songs.size)} de ${formatCount(snap.songs.size)}"
+            if (filtering) plural(R.plurals.ak_c_filter_tracks, f.songs.size)
+            else
+                stringResource(
+                    R.string.ak_c_showing_of,
+                    formatCount(f.songs.size),
+                    formatCount(snap.songs.size),
+                )
         HomeTab.ALBUMS ->
-            if (filtering) "filtro: ${formatCount(f.albums.size)} álbum(ns)"
-            else plural(snap.albums.size, "álbum", "álbuns")
+            if (filtering) plural(R.plurals.ak_c_filter_albums, f.albums.size)
+            else plural(R.plurals.ak_albums, snap.albums.size)
         HomeTab.ARTISTS ->
-            if (filtering) "filtro: ${formatCount(f.artists.size)} artista(s)"
-            else plural(snap.artists.size, "artista", "artistas")
+            if (filtering) plural(R.plurals.ak_c_filter_artists, f.artists.size)
+            else plural(R.plurals.ak_artists, snap.artists.size)
         HomeTab.GENRES ->
-            if (filtering) "filtro: ${formatCount(f.genres.size)} gênero(s)"
-            else plural(snap.genres.size, "gênero", "gêneros")
-        HomeTab.PLAYLISTS -> plural(f.playlists.size, "playlist", "playlists")
-        HomeTab.FOLDERS -> "${formatCount(f.folders.size)} diretórios indexados"
+            if (filtering) plural(R.plurals.ak_c_filter_genres, f.genres.size)
+            else plural(R.plurals.ak_genres, snap.genres.size)
+        HomeTab.PLAYLISTS -> plural(R.plurals.ak_playlists, f.playlists.size)
+        HomeTab.FOLDERS ->
+            stringResource(R.string.ak_c_folders_indexed, formatCount(f.folders.size))
     }
 }
 
@@ -282,7 +308,7 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
     val app = LocalAppState.current
     val context = LocalContext.current
     if (filtered.songs.isEmpty()) {
-        EmptyState(emptyText(filtered.query, "faixa"))
+        EmptyState(emptyText(filtered.query, R.string.ak_c_no_match_track))
         return
     }
     val plays = LocalPlays.current
@@ -376,7 +402,7 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    "filtrar ${formatCount(total)} faixas, artistas...",
+                    stringResource(R.string.ak_c_filter_hint, formatCount(total)),
                     style = mono(14, Z.Zinc600),
                     maxLines = 1,
                 )

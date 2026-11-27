@@ -36,11 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
@@ -100,35 +102,47 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         when (mode) {
             "menu" -> {
-                MenuItem("tocar em seguida") { onAction(SongAction.PlayNext) }
-                MenuItem("adicionar à fila") { onAction(SongAction.Queue) }
-                MenuItem("adicionar à playlist") { onAction(SongAction.AddToPlaylist) }
+                MenuItem(stringResource(R.string.ak_a_play_next)) { onAction(SongAction.PlayNext) }
+                MenuItem(stringResource(R.string.ak_a_add_to_queue)) { onAction(SongAction.Queue) }
+                MenuItem(stringResource(R.string.ak_a_add_to_playlist)) {
+                    onAction(SongAction.AddToPlaylist)
+                }
                 if (menu.playlist != null) {
-                    MenuItem("remover desta playlist", color = Z.Amber) {
+                    MenuItem(
+                        stringResource(R.string.ak_a_remove_from_this_playlist),
+                        color = Z.Amber,
+                    ) {
                         onAction(SongAction.RemoveFromPlaylist)
                     }
                 }
-                if (menu.canSelect) MenuItem("selecionar várias") { onAction(SongAction.Select) }
+                if (menu.canSelect)
+                    MenuItem(stringResource(R.string.ak_a_select_many)) {
+                        onAction(SongAction.Select)
+                    }
                 MenuDivider()
-                MenuItem("ir para o álbum") { onAction(SongAction.GoToAlbum) }
+                MenuItem(stringResource(R.string.ak_a_go_to_album)) {
+                    onAction(SongAction.GoToAlbum)
+                }
                 song.artists.forEach { artist ->
                     MenuItem(
-                        if (song.artists.size == 1) "ir para o artista"
-                        else "artista: ${artist.label(context)}",
+                        if (song.artists.size == 1) stringResource(R.string.ak_a_go_to_artist)
+                        else stringResource(R.string.ak_a_artist_named, artist.label(context)),
                     ) {
                         onAction(SongAction.GoToArtist(artist))
                     }
                 }
                 MenuDivider()
-                MenuItem("detalhes") { mode = "details" }
-                MenuItem("editar tags") { onAction(SongAction.Edit) }
-                MenuItem("remover da biblioteca") { mode = "hide" }
-                MenuItem("apagar arquivo", color = Z.DangerText) { mode = "delete" }
+                MenuItem(stringResource(R.string.ak_a_details)) { mode = "details" }
+                MenuItem(stringResource(R.string.ak_a_edit_tags)) { onAction(SongAction.Edit) }
+                MenuItem(stringResource(R.string.ak_a_remove_from_library)) { mode = "hide" }
+                MenuItem(stringResource(R.string.ak_a_delete_file), color = Z.DangerText) {
+                    mode = "delete"
+                }
             }
             "details" -> {
                 SongDetails(song)
                 Text(
-                    "[voltar]",
+                    stringResource(R.string.ak_a_back),
                     style = mono(12, Z.Zinc400),
                     modifier =
                         Modifier.padding(top = 14.dp).clickable { mode = "menu" }.padding(4.dp),
@@ -136,14 +150,16 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
             }
             "hide" -> {
                 Text(
-                    "Esconder esta faixa do app? O arquivo continua no aparelho e você pode trazê-la de volta em configurações > ocultas.",
+                    stringResource(R.string.ak_a_hide_confirm),
                     style = sans(14, Z.Zinc300),
                 )
-                ConfirmRow("remover", onCancel = { mode = "menu" }) { onAction(SongAction.Hide) }
+                ConfirmRow(stringResource(R.string.ak_a_remove), onCancel = { mode = "menu" }) {
+                    onAction(SongAction.Hide)
+                }
             }
             "delete" -> {
                 Text(
-                    "Apagar o arquivo do aparelho? Isso não pode ser desfeito.",
+                    stringResource(R.string.ak_a_delete_confirm),
                     style = sans(14, Z.Zinc300),
                 )
                 Text(
@@ -151,7 +167,11 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
                     style = mono(11, Z.Zinc500),
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                ConfirmRow("apagar", danger = true, onCancel = { mode = "menu" }) {
+                ConfirmRow(
+                    stringResource(R.string.ak_a_delete),
+                    danger = true,
+                    onCancel = { mode = "menu" },
+                ) {
                     onAction(SongAction.Delete)
                 }
             }
@@ -179,28 +199,34 @@ private fun SongDetails(song: Song) {
 
     val rows =
         listOf(
-            "título" to song.label(context),
-            "artista" to song.artistLabel(context),
-            "álbum" to song.album.label(context),
-            "artista do álbum" to song.album.artistLabel(context),
-            "gênero" to song.genres.resolveNames(context).takeIf { song.genres.isNotEmpty() },
-            "faixa" to song.track?.toString(),
-            "disco" to
+            stringResource(R.string.ak_a_detail_title) to song.label(context),
+            stringResource(R.string.ak_a_detail_artist) to song.artistLabel(context),
+            stringResource(R.string.ak_a_detail_album) to song.album.label(context),
+            stringResource(R.string.ak_a_detail_album_artist) to song.album.artistLabel(context),
+            stringResource(R.string.ak_a_detail_genre) to
+                song.genres.resolveNames(context).takeIf { song.genres.isNotEmpty() },
+            stringResource(R.string.ak_a_detail_track) to song.track?.toString(),
+            stringResource(R.string.ak_a_detail_disc) to
                 song.disc?.let { d ->
                     listOfNotNull(d.number.toString(), d.name).joinToString(" — ")
                 },
-            "data" to song.date?.resolve(context),
-            "duração" to formatTime(song.durationMs),
-            "formato" to song.format.resolve(context),
-            "qualidade" to song.techBadge(),
-            "tamanho" to Formatter.formatFileSize(context, song.size),
-            "replaygain faixa" to db(song.replayGainAdjustment.track),
-            "replaygain álbum" to db(song.replayGainAdjustment.album),
-            "execuções" to plural(stat?.count ?: 0, "vez", "vezes"),
-            "última vez" to stat?.lastPlayedMs?.let { dateFormat.format(Date(it)) },
-            "adicionada" to song.addedMs.takeIf { it > 0 }?.let { dateFormat.format(Date(it)) },
-            "modificada" to song.modifiedMs.takeIf { it > 0 }?.let { dateFormat.format(Date(it)) },
-            "caminho" to song.path.resolve(context),
+            stringResource(R.string.ak_a_detail_date) to song.date?.resolve(context),
+            stringResource(R.string.ak_a_detail_duration) to formatTime(song.durationMs),
+            stringResource(R.string.ak_a_detail_format) to song.format.resolve(context),
+            stringResource(R.string.ak_a_detail_quality) to song.techBadge(),
+            stringResource(R.string.ak_a_detail_size) to
+                Formatter.formatFileSize(context, song.size),
+            stringResource(R.string.ak_a_detail_rg_track) to db(song.replayGainAdjustment.track),
+            stringResource(R.string.ak_a_detail_rg_album) to db(song.replayGainAdjustment.album),
+            stringResource(R.string.ak_a_detail_plays) to
+                plural(R.plurals.ak_times, stat?.count ?: 0),
+            stringResource(R.string.ak_a_detail_last_played) to
+                stat?.lastPlayedMs?.let { dateFormat.format(Date(it)) },
+            stringResource(R.string.ak_a_detail_added) to
+                song.addedMs.takeIf { it > 0 }?.let { dateFormat.format(Date(it)) },
+            stringResource(R.string.ak_a_detail_modified) to
+                song.modifiedMs.takeIf { it > 0 }?.let { dateFormat.format(Date(it)) },
+            stringResource(R.string.ak_a_detail_path) to song.path.resolve(context),
             "uid" to song.uid.toString(),
         )
 

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- akoue: song menu, song details, tag editor and file operations. -->
+<resources>
+    <!-- Song long-press menu -->
+    <string name="ak_a_play_next">play next</string>
+    <string name="ak_a_add_to_queue">add to queue</string>
+    <string name="ak_a_add_to_playlist">add to playlist</string>
+    <string name="ak_a_remove_from_this_playlist">remove from this playlist</string>
+    <string name="ak_a_select_many">select multiple</string>
+    <string name="ak_a_go_to_album">go to album</string>
+    <string name="ak_a_go_to_artist">go to artist</string>
+    <string name="ak_a_artist_named">artist: %1$s</string>
+    <string name="ak_a_details">details</string>
+    <string name="ak_a_edit_tags">edit tags</string>
+    <string name="ak_a_remove_from_library">remove from library</string>
+    <string name="ak_a_delete_file">delete file</string>
+    <string name="ak_a_back">[back]</string>
+    <string name="ak_a_hide_confirm">Hide this track from the app? The file stays on the device and you can bring it back in settings > hidden.</string>
+    <string name="ak_a_remove">remove</string>
+    <string name="ak_a_delete_confirm">Delete the file from the device? This can\'t be undone.</string>
+    <string name="ak_a_delete">delete</string>
+
+    <!-- Song details -->
+    <string name="ak_a_detail_title">title</string>
+    <string name="ak_a_detail_artist">artist</string>
+    <string name="ak_a_detail_album">album</string>
+    <string name="ak_a_detail_album_artist">album artist</string>
+    <string name="ak_a_detail_genre">genre</string>
+    <string name="ak_a_detail_track">track</string>
+    <string name="ak_a_detail_disc">disc</string>
+    <string name="ak_a_detail_date">date</string>
+    <string name="ak_a_detail_duration">duration</string>
+    <string name="ak_a_detail_format">format</string>
+    <string name="ak_a_detail_quality">quality</string>
+    <string name="ak_a_detail_size">size</string>
+    <string name="ak_a_detail_rg_track">replaygain track</string>
+    <string name="ak_a_detail_rg_album">replaygain album</string>
+    <string name="ak_a_detail_plays">plays</string>
+    <string name="ak_a_detail_last_played">last played</string>
+    <string name="ak_a_detail_added">added</string>
+    <string name="ak_a_detail_modified">modified</string>
+    <string name="ak_a_detail_path">path</string>
+
+    <!-- Tag editor -->
+    <string name="ak_a_field_title">title</string>
+    <string name="ak_a_field_artists">artists</string>
+    <string name="ak_a_field_album">album</string>
+    <string name="ak_a_field_album_artists">album artists</string>
+    <string name="ak_a_field_date">date / year</string>
+    <string name="ak_a_field_track">track</string>
+    <string name="ak_a_field_disc">disc</string>
+    <string name="ak_a_field_genre">genre</string>
+    <string name="ak_a_edit_header">EDIT // %1$s</string>
+    <string name="ak_a_edit_hint">multiple values: separate with ;   •   empty field removes the tag</string>
+    <string name="ak_a_error">error: %1$s</string>
+    <string name="ak_a_cancel">cancel</string>
+    <string name="ak_a_saving">saving...</string>
+    <string name="ak_a_nothing_changed">nothing changed</string>
+    <string name="ak_a_write_to_file">write to file (%1$d)</string>
+    <string name="ak_a_changed">• changed</string>
+    <string name="ak_a_tags_saved">Tags saved</string>
+    <string name="ak_a_write_permission_denied">write permission denied</string>
+    <string name="ak_a_write_not_allowed">Android did not allow writing</string>
+
+    <!-- Tag writing errors -->
+    <string name="ak_a_err_no_extension">file has no extension</string>
+    <string name="ak_a_err_cant_read">couldn\'t read the file</string>
+    <string name="ak_a_err_no_write_permission">no write permission</string>
+    <string name="ak_a_err_write_failed">error while saving</string>
+    <string name="ak_a_err_cant_open_for_write">couldn\'t open the file for writing</string>
+
+    <!-- File deletion errors -->
+    <string name="ak_a_err_not_deleted">Android did not delete the file</string>
+    <string name="ak_a_err_unsupported_location">unsupported file location</string>
+    <string name="ak_a_err_no_delete_permission">no permission to delete</string>
+    <string name="ak_a_err_delete_failed">error while deleting</string>
+</resources>

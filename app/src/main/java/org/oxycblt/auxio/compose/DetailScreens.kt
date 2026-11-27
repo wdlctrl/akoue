@@ -37,10 +37,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Inter
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
@@ -71,13 +73,17 @@ fun AlbumDetail(album: Album, currentSong: Song?, actions: DetailActions) {
     val songs = AlbumSongSort.songs(album.songs.visible(LocalHidden.current))
     val name = album.label(context)
     DetailScaffold(
-        crumb = "ÁLBUM // ${album.releaseType.resolve(context).uppercase()}",
+        crumb =
+            stringResource(
+                R.string.ak_d_crumb_album,
+                album.releaseType.resolve(context).uppercase(),
+            ),
         title = name,
         subtitle =
             listOfNotNull(album.artistLabel(context), album.yearLabel(context))
                 .joinToString("  •  "),
         meta =
-            "${plural(songs.size, "faixa", "faixas")} • ${formatTime(songs.sumOf { it.durationMs })}",
+            "${plural(R.plurals.ak_tracks, songs.size)} • ${formatTime(songs.sumOf { it.durationMs })}",
         header = {
             Artwork(
                 album.covers.prominent(),
@@ -115,20 +121,20 @@ fun ArtistDetail(
             .filter { a -> a.songs.any { it !in hidden } }
             .sortedByDescending { it.dates?.max }
     DetailScaffold(
-        crumb = "ARTISTA",
+        crumb = stringResource(R.string.ak_d_crumb_artist),
         title = artist.label(context),
-        subtitle = artist.summary(hidden),
+        subtitle = artist.summary(context, hidden),
         meta = formatTime(songs.sumOf { it.durationMs }),
         header = null,
         onPlay = { actions.playAll(songs, false) },
         onShuffle = { actions.playAll(songs, true) },
     ) {
         if (top.isNotEmpty() && songs.size > 1) {
-            item { SectionLabel("MAIS TOCADAS") }
+            item { SectionLabel(stringResource(R.string.ak_d_most_played)) }
             songList(top, currentSong, actions, keyPrefix = "top")
         }
         if (albums.isNotEmpty()) {
-            item { SectionLabel("ÁLBUNS") }
+            item { SectionLabel(stringResource(R.string.ak_d_section_albums)) }
             items(albums, key = { "a" + it.uid }) { album ->
                 AlbumRow(
                     album,
@@ -138,9 +144,9 @@ fun ArtistDetail(
                     },
                 )
             }
-            item { SectionLabel("FAIXAS") }
+            item { SectionLabel(stringResource(R.string.ak_d_section_tracks)) }
         } else if (top.isNotEmpty() && songs.size > 1) {
-            item { SectionLabel("FAIXAS") }
+            item { SectionLabel(stringResource(R.string.ak_d_section_tracks)) }
         }
         songList(songs, currentSong, actions)
     }
@@ -151,19 +157,24 @@ fun PlaylistDetail(playlist: Playlist, currentSong: Song?, actions: DetailAction
     val context = LocalContext.current
     val songs = playlist.songs.visible(LocalHidden.current)
     DetailScaffold(
-        crumb = "PLAYLIST",
+        crumb = stringResource(R.string.ak_d_crumb_playlist),
         title = playlist.label(context),
-        subtitle = plural(songs.size, "faixa", "faixas"),
+        subtitle = plural(R.plurals.ak_tracks, songs.size),
         meta = formatTime(songs.sumOf { it.durationMs }),
         header = null,
         onPlay = { actions.playAll(songs, false) },
         onShuffle = { actions.playAll(songs, true) },
-        extra = { ConsoleButton("[opções]", onClick = { actions.playlistMenu(playlist) }) },
+        extra = {
+            ConsoleButton(
+                stringResource(R.string.ak_d_options),
+                onClick = { actions.playlistMenu(playlist) },
+            )
+        },
     ) {
         if (songs.isEmpty()) {
             item {
                 Text(
-                    "playlist vazia. arraste uma faixa para a direita\nou toque em + para adicionar.",
+                    stringResource(R.string.ak_d_playlist_empty),
                     style = mono(12, Z.Zinc500),
                     modifier = Modifier.padding(24.dp),
                 )
@@ -196,12 +207,12 @@ fun GenreDetail(
             .filter { a -> a.songs.any { it !in hidden } }
             .sortedBy { it.label(context).lowercase() }
     DetailScaffold(
-        crumb = "GÊNERO",
+        crumb = stringResource(R.string.ak_d_crumb_genre),
         title = genre.label(context),
         subtitle =
             listOf(
-                    plural(artists.size, "artista", "artistas"),
-                    plural(songs.size, "faixa", "faixas"),
+                    plural(R.plurals.ak_artists, artists.size),
+                    plural(R.plurals.ak_tracks, songs.size),
                 )
                 .joinToString("  •  "),
         meta = formatTime(songs.sumOf { it.durationMs }),
@@ -210,7 +221,7 @@ fun GenreDetail(
         onShuffle = { actions.playAll(songs, true) },
     ) {
         if (artists.size > 1) {
-            item { SectionLabel("ARTISTAS") }
+            item { SectionLabel(stringResource(R.string.ak_d_section_artists)) }
             items(artists, key = { "ar" + it.uid }) { artist ->
                 ArtistRow(
                     artist,
@@ -218,7 +229,7 @@ fun GenreDetail(
                     onPlay = { actions.playAll(artistSongOrder(artist, hidden), false) },
                 )
             }
-            item { SectionLabel("FAIXAS") }
+            item { SectionLabel(stringResource(R.string.ak_d_section_tracks)) }
         }
         songList(songs, currentSong, actions)
     }
@@ -229,7 +240,7 @@ fun FolderDetail(folder: Folder, currentSong: Song?, actions: DetailActions) {
     DetailScaffold(
         crumb = folder.fullPath.uppercase(),
         title = folder.name,
-        subtitle = plural(folder.songs.size, "faixa", "faixas"),
+        subtitle = plural(R.plurals.ak_tracks, folder.songs.size),
         meta = formatTime(folder.songs.sumOf { it.durationMs }),
         header = null,
         onPlay = { actions.playAll(folder.songs, false) },
@@ -367,14 +378,14 @@ private fun DetailScaffold(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "▶ tocar",
+                        stringResource(R.string.ak_d_play),
                         style = mono(12, Z.Bg, FontWeight.Medium),
                         modifier =
                             Modifier.background(Z.White, RoundedCornerShape(10.dp))
                                 .clickable(onClick = onPlay)
                                 .padding(horizontal = 16.dp, vertical = 9.dp),
                     )
-                    ConsoleButton("[aleatório]", onClick = onShuffle)
+                    ConsoleButton(stringResource(R.string.ak_d_shuffle), onClick = onShuffle)
                     if (extra != null) extra()
                 }
             }

@@ -19,28 +19,30 @@ package org.oxycblt.auxio.compose
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
+import org.oxycblt.auxio.R
 
 /**
  * Accent colors as main / dark (pressed) / light (active text and icons). ORANGE is the brand color
  * and the default.
  */
-enum class Accent(val label: String, val main: Color, val dark: Color, val light: Color) {
-    ORANGE("laranja", Color(0xFFFF5500), Color(0xFFCC4400), Color(0xFFFF7733)),
-    EMERALD("esmeralda", Color(0xFF10B981), Color(0xFF059669), Color(0xFF34D399)),
-    CYAN("ciano", Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF22D3EE)),
-    VIOLET("violeta", Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFFA78BFA)),
-    PINK("rosa", Color(0xFFEC4899), Color(0xFFDB2777), Color(0xFFF472B6)),
+enum class Accent(@StringRes val label: Int, val main: Color, val dark: Color, val light: Color) {
+    ORANGE(R.string.ak_accent_orange, Color(0xFFFF5500), Color(0xFFCC4400), Color(0xFFFF7733)),
+    EMERALD(R.string.ak_accent_emerald, Color(0xFF10B981), Color(0xFF059669), Color(0xFF34D399)),
+    CYAN(R.string.ak_accent_cyan, Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF22D3EE)),
+    VIOLET(R.string.ak_accent_violet, Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFFA78BFA)),
+    PINK(R.string.ak_accent_pink, Color(0xFFEC4899), Color(0xFFDB2777), Color(0xFFF472B6)),
 }
 
-enum class CoverShape(val label: String) {
-    SQUARE("quadrada"),
-    ROUND("redonda"),
+enum class CoverShape(@StringRes val label: Int) {
+    SQUARE(R.string.ak_shape_square),
+    ROUND(R.string.ak_shape_round),
 }
 
 /** A home tab and whether it is shown. */
