@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId "dev.wdlctrl.akoue"
-        versionName "202611.1"
-        versionCode 1
+        versionName "202611.2"
+        versionCode 2
 
         minSdk min_sdk
         // randomly flickers between deprecated and required depending on what mood my gradle is in

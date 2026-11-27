@@ -3,7 +3,7 @@ akoue (do grego ἄκουε, "ouça!") é um player de música offline para a su
 <b>Recursos</b>
 
 - Tela inicial panorâmica: faixas, álbuns, artistas, gêneros, playlists e pastas, deslizando para os lados. Você escolhe quais abas aparecem e em que ordem
-- Filtro instantâneo na parte de baixo da tela, ao alcance do polegar
+- Filtro instantâneo na parte de baixo da tela, ao alcance do polegar, com operadores como ext:flac, year:1990..1999, dur:<3m ou is:lossless
 - Deslize uma faixa para a direita para pôr numa playlist; segure para selecionar várias
 - Importa e exporta playlists .m3u
 - Edição de tags, ocultar faixas da biblioteca, mais tocadas

@@ -1,0 +1,4 @@
+- A interface agora está em inglês e português do Brasil e segue o idioma do aparelho
+- Widget novo no estilo do akoue, em cinco tamanhos; shuffle e repeat acendem na cor de destaque
+- Operadores no filtro: ext:flac, kbps:>300, year:2010..2020, dur:<3m, path:rock, plays:0, added:<30d, is:lossless e "-" para excluir. Toque em "?" no filtro para ver todos
+- Erros ao gravar tags agora aparecem traduzidos

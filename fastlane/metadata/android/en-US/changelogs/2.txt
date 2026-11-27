@@ -1,0 +1,4 @@
+- The interface is now in English and Brazilian Portuguese, following the device language
+- New widget in akoue's style, in five sizes; shuffle and repeat light up in your accent color
+- Filter operators: ext:flac, kbps:>300, year:2010..2020, dur:<3m, path:rock, plays:0, added:<30d, is:lossless, and "-" to exclude. Tap "?" in the filter to see them all
+- Tag writing errors are now translated
