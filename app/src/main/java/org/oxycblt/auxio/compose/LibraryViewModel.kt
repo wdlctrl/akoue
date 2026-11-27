@@ -63,6 +63,8 @@ data class LibrarySnapshot(
     val folders: List<Folder> = emptyList(),
     val genres: List<Genre> = emptyList(),
     val searchKeys: Map<Song, String> = emptyMap(),
+    /** What the console filter's operators look at, per song. */
+    val facts: Map<Song, SongFacts> = emptyMap(),
     /** Songs removed from the library by the user (still on disk). */
     val hidden: Set<Song> = emptySet(),
 ) {
@@ -105,21 +107,21 @@ constructor(
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query
 
+    /** Play counts of the songs in the current library. */
+    val plays: StateFlow<Map<Song, PlayStat>> =
+        combine(_snapshot, playStats.all) { snap, stats -> playStats.resolve(snap.songs, stats) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
     @OptIn(FlowPreview::class)
     val filtered: StateFlow<FilteredLibrary> =
-        combine(_snapshot, _query.debounce(40)) { snap, q -> filter(snap, q) }
+        combine(_snapshot, _query.debounce(40), plays) { snap, q, p -> filter(snap, q, p) }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Eagerly,
                 FilteredLibrary(),
             )
-
-    /** Play counts of the songs in the current library. */
-    val plays: StateFlow<Map<Song, PlayStat>> =
-        combine(_snapshot, playStats.all) { snap, stats -> playStats.resolve(snap.songs, stats) }
-            .flowOn(Dispatchers.Default)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     init {
         musicRepository.addUpdateListener(this)
@@ -219,6 +221,8 @@ constructor(
                     )
                 }
 
+                val facts = songs.associateWith { song -> factsOf(song, keys[song] ?: "") }
+
                 ensureActive()
                 _snapshot.value =
                     LibrarySnapshot(
@@ -229,14 +233,19 @@ constructor(
                         folders,
                         genres,
                         keys,
-                        hidden,
+                        hidden = hidden,
+                        facts = facts,
                     )
             }
     }
 
-    private fun filter(snap: LibrarySnapshot, rawQuery: String): FilteredLibrary {
-        val q = normalize(rawQuery.trim())
-        if (q.isEmpty()) {
+    private fun filter(
+        snap: LibrarySnapshot,
+        rawQuery: String,
+        plays: Map<Song, PlayStat>,
+    ): FilteredLibrary {
+        val query = FilterQuery.parse(rawQuery.trim())
+        if (query.isEmpty) {
             return FilteredLibrary(
                 "",
                 snap.songs,
@@ -247,12 +256,38 @@ constructor(
                 snap.genres,
             )
         }
-        val terms = q.split(' ').filter { it.isNotEmpty() }
-        fun matches(text: String) = terms.all { text.contains(it) }
+        val now = System.currentTimeMillis()
+        val songs =
+            snap.songs.filter { song ->
+                val facts = snap.facts[song] ?: return@filter false
+                query.matches(facts, plays[song]?.count ?: 0, now)
+            }
 
+        if (query.hasOperators) {
+            // Operators describe songs, so every other tab shows what contains a matching song:
+            // "year:1990..1999" on the albums tab lists the albums from the nineties.
+            val hits = songs.toHashSet()
+            fun hasHit(items: Collection<Song>) = items.any { it in hits }
+            return FilteredLibrary(
+                query = rawQuery,
+                songs = songs,
+                albums = snap.albums.filter { hasHit(it.songs) },
+                artists = snap.artists.filter { hasHit(it.songs) },
+                playlists = snap.playlists.filter { hasHit(it.songs) },
+                folders = snap.folders.filter { hasHit(it.songs) },
+                genres = snap.genres.filter { hasHit(it.songs) },
+            )
+        }
+
+        // Plain words: the other tabs match on their own names, as before.
+        fun matches(text: String) =
+            query.terms.all { term ->
+                val word = (term.condition as FilterQuery.Condition.Text).word
+                term.negated != text.contains(word)
+            }
         return FilteredLibrary(
             query = rawQuery,
-            songs = snap.songs.filter { matches(snap.searchKeys[it] ?: "") },
+            songs = songs,
             albums =
                 snap.albums.filter {
                     matches(
@@ -265,6 +300,28 @@ constructor(
             playlists = snap.playlists.filter { matches(normalize(it.name.resolve(context))) },
             folders = snap.folders.filter { matches(normalize(it.fullPath)) },
             genres = snap.genres.filter { matches(normalize(it.name.resolve(context))) },
+        )
+    }
+
+    private fun factsOf(song: Song, text: String): SongFacts {
+        val dir = song.path.directory
+        val fileExt = song.path.name?.substringAfterLast('.', "")?.lowercase().orEmpty()
+        val shortName = song.format.shortName().lowercase()
+        return SongFacts(
+            text = text,
+            title = normalize(song.name.resolve(context)),
+            artist = normalize(song.artists.resolveNames(context)),
+            album = normalize(song.album.name.resolve(context)),
+            genre = normalize(song.genres.resolveNames(context)),
+            path = normalize(dir.resolve(context) + "/" + (song.path.name ?: "")),
+            ext =
+                if (fileExt.isEmpty() || fileExt == shortName) shortName else "$shortName $fileExt",
+            kbps = song.bitrateKbps,
+            khz = song.sampleRateHz / 1000.0,
+            year = song.date?.year,
+            durationMs = song.durationMs,
+            addedMs = song.addedMs,
+            lossless = song.format.isLossless,
         )
     }
 

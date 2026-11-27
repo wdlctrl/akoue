@@ -54,4 +54,18 @@
     <string name="ak_w_now_playing">NOW PLAYING</string>
     <string name="ak_w_nothing_playing">&gt; nothing playing</string>
     <string name="ak_w_description">Now playing, with playback controls</string>
+
+    <!-- Console filter help -->
+    <string name="ak_f_help_ext">format (any of)</string>
+    <string name="ak_f_help_kbps">bitrate</string>
+    <string name="ak_f_help_khz">sample rate</string>
+    <string name="ak_f_help_year">year or range</string>
+    <string name="ak_f_help_dur">duration (3m, 1m30s, 3:30)</string>
+    <string name="ak_f_help_path">folder or file name</string>
+    <string name="ak_f_help_fields">search one field only</string>
+    <string name="ak_f_help_plays">times played</string>
+    <string name="ak_f_help_added">added recently (d, w, mo, y)</string>
+    <string name="ak_f_help_is">lossless, lossy, played, unplayed</string>
+    <string name="ak_f_help_not">- excludes</string>
+    <string name="ak_f_help_quotes">quotes keep spaces</string>
 </resources>

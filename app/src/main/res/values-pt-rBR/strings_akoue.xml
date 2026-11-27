@@ -50,4 +50,18 @@
     <string name="ak_w_now_playing">TOCANDO AGORA</string>
     <string name="ak_w_nothing_playing">&gt; nada tocando</string>
     <string name="ak_w_description">Tocando agora, com controles de reprodução</string>
+
+    <!-- Console filter help -->
+    <string name="ak_f_help_ext">formato (qualquer um)</string>
+    <string name="ak_f_help_kbps">bitrate</string>
+    <string name="ak_f_help_khz">taxa de amostragem</string>
+    <string name="ak_f_help_year">ano ou intervalo</string>
+    <string name="ak_f_help_dur">duração (3m, 1m30s, 3:30)</string>
+    <string name="ak_f_help_path">pasta ou nome do arquivo</string>
+    <string name="ak_f_help_fields">procura só nesse campo</string>
+    <string name="ak_f_help_plays">vezes tocada</string>
+    <string name="ak_f_help_added">adicionadas há pouco (d, w, mo, y)</string>
+    <string name="ak_f_help_is">lossless, lossy, played, unplayed</string>
+    <string name="ak_f_help_not">- exclui</string>
+    <string name="ak_f_help_quotes">aspas mantêm espaços</string>
 </resources>

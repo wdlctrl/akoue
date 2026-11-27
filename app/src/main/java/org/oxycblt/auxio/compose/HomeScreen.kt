@@ -21,6 +21,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -59,8 +61,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -384,49 +388,131 @@ fun EmptyState(text: String) {
 @Composable
 private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) {
     var focused by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val shape = RoundedCornerShape(12.dp)
-    Row(
-        Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
-            .fillMaxWidth()
-            .background(Z.Field, shape)
-            .border(1.dp, if (focused) Z.Zinc500 else Z.Zinc800.copy(alpha = 0.9f), shape)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            ">",
-            style = mono(14, Z.AccentLight, FontWeight.Medium),
-            modifier = Modifier.padding(end = 8.dp),
-        )
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(
-                    stringResource(R.string.ak_c_filter_hint, formatCount(total)),
-                    style = mono(14, Z.Zinc600),
-                    maxLines = 1,
+    // Local TextFieldValue so inserting an operator from a chip puts the cursor at the end.
+    var field by remember { mutableStateOf(TextFieldValue(query)) }
+    if (field.text != query) field = TextFieldValue(query, TextRange(query.length))
+
+    fun insert(op: String) {
+        val base = query.trimEnd()
+        onQuery(if (base.isEmpty()) op else "$base $op")
+    }
+
+    Column(Modifier.fillMaxWidth()) {
+        if (focused && (help || query.trim() == "?")) FilterHelp()
+        if (focused) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilterChip("?", active = help) { help = !help }
+                FilterQuery.SUGGESTIONS.forEach { op -> FilterChip(op) { insert(op) } }
+            }
+        }
+        Row(
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
+                .fillMaxWidth()
+                .background(Z.Field, shape)
+                .border(1.dp, if (focused) Z.Zinc500 else Z.Zinc800.copy(alpha = 0.9f), shape)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                ">",
+                style = mono(14, Z.AccentLight, FontWeight.Medium),
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text(
+                        stringResource(R.string.ak_c_filter_hint, formatCount(total)),
+                        style = mono(14, Z.Zinc600),
+                        maxLines = 1,
+                    )
+                }
+                BasicTextField(
+                    value = field,
+                    onValueChange = {
+                        field = it
+                        if (it.text != query) onQuery(it.text)
+                    },
+                    singleLine = true,
+                    textStyle = mono(14, Z.White),
+                    cursorBrush = SolidColor(Z.AccentLight),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                 )
             }
-            BasicTextField(
-                value = query,
-                onValueChange = onQuery,
-                singleLine = true,
-                textStyle = mono(14, Z.White),
-                cursorBrush = SolidColor(Z.AccentLight),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            )
+            if (query.isNotEmpty()) {
+                Text(
+                    "[ESC]",
+                    style = mono(11, Z.Zinc500),
+                    modifier =
+                        Modifier.padding(start = 6.dp).clickable {
+                            onQuery("")
+                            help = false
+                            focus.clearFocus()
+                        },
+                )
+            }
         }
-        if (query.isNotEmpty()) {
-            Text(
-                "[ESC]",
-                style = mono(11, Z.Zinc500),
-                modifier =
-                    Modifier.padding(start = 6.dp).clickable {
-                        onQuery("")
-                        focus.clearFocus()
-                    },
-            )
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    Text(
+        label,
+        style = mono(12, if (active) Z.AccentLight else Z.Zinc300),
+        modifier =
+            Modifier.background(Z.Field, shape)
+                .border(1.dp, if (active) Z.AccentLight else Z.Zinc800, shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+/** The filter's query language, one example per line. */
+@Composable
+private fun FilterHelp() {
+    val lines =
+        listOf(
+            "ext:flac,alac" to R.string.ak_f_help_ext,
+            "kbps:>300" to R.string.ak_f_help_kbps,
+            "khz:>=96" to R.string.ak_f_help_khz,
+            "year:1990..1999" to R.string.ak_f_help_year,
+            "dur:<3m" to R.string.ak_f_help_dur,
+            "path:rock" to R.string.ak_f_help_path,
+            "artist: album: genre: title:" to R.string.ak_f_help_fields,
+            "plays:0" to R.string.ak_f_help_plays,
+            "added:<30d" to R.string.ak_f_help_added,
+            "is:lossless" to R.string.ak_f_help_is,
+            "-ext:mp3" to R.string.ak_f_help_not,
+            "artist:\"pink floyd\"" to R.string.ak_f_help_quotes,
+        )
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)
+            .fillMaxWidth()
+            .background(Z.Field, shape)
+            .border(1.dp, Z.Zinc800, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        lines.forEach { (example, description) ->
+            Row {
+                Text(example, style = mono(12, Z.AccentLight), modifier = Modifier.weight(1f))
+                Text(
+                    stringResource(description),
+                    style = mono(12, Z.Zinc500),
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
+            }
         }
     }
 }
