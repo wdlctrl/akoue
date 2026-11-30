@@ -19,6 +19,7 @@ package org.oxycblt.auxio.compose
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -100,6 +102,16 @@ fun AppRoot() {
     val shuffled by playback.isShuffled.collectAsStateWithLifecycle()
     val queueList by queue.queue.collectAsStateWithLifecycle()
     val queueIndex by queue.index.collectAsStateWithLifecycle()
+
+    // Turning the phone sideways with something loaded opens the dock ("modo estante").
+    val landscape =
+        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(landscape, song != null) {
+        if (landscape && song != null) {
+            app.queueOpen = false
+            app.nowPlayingOpen = true
+        }
+    }
 
     val player =
         PlayerUi(song, isPlaying, positionDs.dsToMs(), repeatMode, shuffled, queueList, queueIndex)

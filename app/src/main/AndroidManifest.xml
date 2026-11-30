@@ -49,6 +49,7 @@
             android:theme="@style/Theme.ZTerm"
             android:icon="@mipmap/ic_launcher"
             android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:allowCrossUidActivitySwitchFromBelow="false"
             android:roundIcon="@mipmap/ic_launcher"
             android:windowSoftInputMode="adjustResize">

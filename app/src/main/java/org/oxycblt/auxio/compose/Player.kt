@@ -17,6 +17,7 @@
  */
 package org.oxycblt.auxio.compose
 
+import android.content.res.Configuration
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -68,6 +69,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -183,6 +185,10 @@ fun NowPlayingScreen(
     onOpenArtist: () -> Unit,
 ) {
     val song = ui.song ?: return
+    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        DockPlayer(ui, actions, onClose)
+        return
+    }
     val context = LocalContext.current
     val albumName = song.album.label(context)
     val close by rememberUpdatedState(onClose)
@@ -463,7 +469,7 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
 
 /** Tactile scrubber: 3dp track, white glowing thumb that grows while dragging. */
 @Composable
-private fun Scrubber(
+internal fun Scrubber(
     fraction: Float,
     dragging: Boolean,
     onDrag: (Float) -> Unit,
