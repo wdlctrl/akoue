@@ -79,9 +79,6 @@ class AppState {
     var batchMode by mutableStateOf(false)
         private set
 
-    /** Tracks tab ordered by play count instead of the library sort. */
-    var sortByPlays by mutableStateOf(false)
-
     val selected = mutableStateListOf<Song>()
 
     var toast by mutableStateOf<Toast?>(null)

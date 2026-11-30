@@ -3,7 +3,10 @@
 <resources>
     <!-- Home header and sub-bar -->
     <string name="ak_c_index_tracks">INDEX: %1$s TRACKS</string>
-    <string name="ak_c_sort_by_plays">[+ played]</string>
+    <string name="ak_c_sort_title">[↕ a-z]</string>
+    <string name="ak_c_sort_artist">[↕ artist]</string>
+    <string name="ak_c_sort_genre">[↕ genre]</string>
+    <string name="ak_c_sort_by_plays">[↕ most played]</string>
     <string name="ak_c_batch_done">[done]</string>
     <string name="ak_c_batch_select">[select]</string>
     <string name="ak_c_import">[import]</string>

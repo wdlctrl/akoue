@@ -17,12 +17,16 @@
  */
 package org.oxycblt.auxio.compose
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -68,6 +74,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import kotlin.math.abs
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.compose.theme.mono
@@ -223,6 +231,10 @@ fun NowPlayingScreen(
             contentAlignment = Alignment.Center,
         ) {
             val side = min(maxWidth * 0.82f, maxHeight * 0.9f)
+            val swipe = remember { Animatable(0f) }
+            val scope = rememberCoroutineScope()
+            val next by rememberUpdatedState(actions.next)
+            val prev by rememberUpdatedState(actions.prev)
             Artwork(
                 cover = song.cover,
                 code = codeFor(song.artistLabel(context), song.track),
@@ -230,7 +242,37 @@ fun NowPlayingScreen(
                     listOfNotNull(albumName, song.album.yearLabel(context)).joinToString(" // "),
                 size = side,
                 corner = 18.dp,
-                modifier = Modifier.shadow(24.dp, artShape(18.dp)).clickable(onClick = onOpenAlbum),
+                modifier =
+                    Modifier.graphicsLayer {
+                            translationX = swipe.value
+                            alpha = 1f - (abs(swipe.value) / size.width).coerceIn(0f, 0.6f)
+                        }
+                        .shadow(24.dp, artShape(18.dp))
+                        // Swipe the cover sideways: left = next track, right = previous.
+                        .pointerInput(Unit) {
+                            val threshold = size.width * 0.25f
+                            var dx = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dx = swipe.value },
+                                onDragEnd = {
+                                    scope.launch {
+                                        if (abs(dx) > threshold) {
+                                            val out = if (dx < 0) -size.width else size.width
+                                            swipe.animateTo(out.toFloat(), tween(140))
+                                            if (dx < 0) next() else prev()
+                                            swipe.snapTo(-out * 0.4f)
+                                        }
+                                        swipe.animateTo(0f, spring())
+                                    }
+                                },
+                                onDragCancel = { scope.launch { swipe.animateTo(0f, spring()) } },
+                            ) { change, drag ->
+                                change.consume()
+                                dx += drag
+                                scope.launch { swipe.snapTo(dx) }
+                            }
+                        }
+                        .clickable(onClick = onOpenAlbum),
             )
         }
 

@@ -18,9 +18,15 @@
 package org.oxycblt.auxio.compose
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +51,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -168,9 +175,9 @@ fun HomeScreen(
                 when (tabs[page]) {
                     HomeTab.TRACKS -> {
                         ConsoleButton(
-                            stringResource(R.string.ak_c_sort_by_plays),
-                            onClick = { app.sortByPlays = !app.sortByPlays },
-                            active = app.sortByPlays,
+                            stringResource(UiPrefs.songSort.label),
+                            onClick = { UiPrefs.chooseSongSort(UiPrefs.songSort.next) },
+                            active = true,
                         )
                         Spacer(Modifier.size(6.dp))
                         ConsoleButton(
@@ -316,14 +323,35 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
         return
     }
     val plays = LocalPlays.current
+    val sort = UiPrefs.songSort
     val songs =
-        remember(filtered.songs, plays, app.sortByPlays) {
-            if (!app.sortByPlays) filtered.songs
-            else
-                filtered.songs.sortedWith(
-                    compareByDescending<Song> { plays[it]?.count ?: 0 }
-                        .thenByDescending { plays[it]?.lastPlayedMs ?: 0 },
-                )
+        remember(filtered.songs, plays, sort) {
+            val byTitle = compareBy<Song> { it.name }
+            val byAlbum =
+                compareBy<Song>({ it.album.name }, { it.disc?.number }, { it.track })
+            when (sort) {
+                SongSort.TITLE -> filtered.songs.sortedWith(byTitle)
+                SongSort.ARTIST ->
+                    filtered.songs.sortedWith(
+                        compareBy<Song> { it.artists.firstOrNull()?.name }
+                            .then(byAlbum)
+                            .then(byTitle),
+                    )
+                SongSort.GENRE ->
+                    filtered.songs.sortedWith(
+                        compareBy<Song>(
+                                { it.genres.firstOrNull()?.name },
+                                { it.artists.firstOrNull()?.name },
+                            )
+                            .then(byTitle),
+                    )
+                SongSort.PLAYS ->
+                    filtered.songs.sortedWith(
+                        compareByDescending<Song> { plays[it]?.count ?: 0 }
+                            .thenByDescending { plays[it]?.lastPlayedMs ?: 0 }
+                            .then(byTitle),
+                    )
+            }
         }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -537,9 +565,39 @@ private fun PanoramaHeader(
     for (i in 0 until base) shift += widths[i]
     if (base < titles.size) shift += widths[base] * frac
 
-    Box(Modifier.fillMaxWidth().padding(start = 20.dp, top = 2.dp, bottom = 10.dp)) {
+    // Extra offset from dragging the titles themselves, so the user can peek at the other tabs
+    // without switching. It springs back as soon as the pager moves.
+    val free = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val maxShift = (widths.sum() - (widths.lastOrNull() ?: 0)).toFloat().coerceAtLeast(0f)
+    val lower = -shift
+    val upper = maxShift - shift
+    val moving = offset != 0f
+    LaunchedEffect(page, moving) { if (free.value != 0f) free.animateTo(0f, spring()) }
+
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(start = 20.dp, top = 2.dp, bottom = 10.dp)
+            .draggable(
+                orientation = Orientation.Horizontal,
+                state =
+                    rememberDraggableState { delta ->
+                        scope.launch {
+                            free.snapTo((free.value - delta).coerceIn(lower, upper))
+                        }
+                    },
+                onDragStopped = { velocity ->
+                    free.updateBounds(lower, upper)
+                    try {
+                        free.animateDecay(-velocity, exponentialDecay())
+                    } finally {
+                        free.updateBounds(null, null)
+                    }
+                },
+            ),
+    ) {
         Row(
-            Modifier.graphicsLayer { translationX = -shift }
+            Modifier.graphicsLayer { translationX = -(shift + free.value) }
                 .wrapContentWidth(Alignment.Start, unbounded = true),
         ) {
             titles.forEachIndexed { i, title ->

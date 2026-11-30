@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ak_c_index_tracks">INDEX: %1$s FAIXAS</string>
-    <string name="ak_c_sort_by_plays">[+ tocadas]</string>
+    <string name="ak_c_sort_title">[↕ a-z]</string>
+    <string name="ak_c_sort_artist">[↕ artista]</string>
+    <string name="ak_c_sort_genre">[↕ gênero]</string>
+    <string name="ak_c_sort_by_plays">[↕ + tocadas]</string>
     <string name="ak_c_batch_done">[concluir]</string>
     <string name="ak_c_batch_select">[selecionar]</string>
     <string name="ak_c_import">[importar]</string>

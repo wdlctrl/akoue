@@ -45,6 +45,17 @@ enum class CoverShape(@StringRes val label: Int) {
     ROUND(R.string.ak_shape_round),
 }
 
+/** Order of the tracks tab. The button in the sub-bar cycles through these. */
+enum class SongSort(@StringRes val label: Int) {
+    TITLE(R.string.ak_c_sort_title),
+    ARTIST(R.string.ak_c_sort_artist),
+    GENRE(R.string.ak_c_sort_genre),
+    PLAYS(R.string.ak_c_sort_by_plays);
+
+    val next: SongSort
+        get() = entries[(ordinal + 1) % entries.size]
+}
+
 /** A home tab and whether it is shown. */
 data class TabEntry(val tab: HomeTab, val visible: Boolean)
 
@@ -56,6 +67,7 @@ object UiPrefs {
     private const val KEY_ACCENT = "akoue_accent"
     private const val KEY_COVER_SHAPE = "akoue_cover_shape"
     private const val KEY_TABS = "akoue_home_tabs"
+    private const val KEY_SONG_SORT = "akoue_song_sort"
 
     private var prefs: SharedPreferences? = null
 
@@ -63,6 +75,9 @@ object UiPrefs {
         private set
 
     var coverShape by mutableStateOf(CoverShape.SQUARE)
+        private set
+
+    var songSort by mutableStateOf(SongSort.TITLE)
         private set
 
     /** Every tab, in display order, including hidden ones. */
@@ -84,6 +99,10 @@ object UiPrefs {
                 runCatching { CoverShape.valueOf(it) }.getOrNull()
             } ?: CoverShape.SQUARE
         tabs = parseTabs(p.getString(KEY_TABS, null))
+        songSort =
+            p.getString(KEY_SONG_SORT, null)?.let {
+                runCatching { SongSort.valueOf(it) }.getOrNull()
+            } ?: SongSort.TITLE
     }
 
     fun chooseAccent(value: Accent) {
@@ -94,6 +113,11 @@ object UiPrefs {
     fun chooseCoverShape(value: CoverShape) {
         coverShape = value
         prefs?.edit { putString(KEY_COVER_SHAPE, value.name) }
+    }
+
+    fun chooseSongSort(value: SongSort) {
+        songSort = value
+        prefs?.edit { putString(KEY_SONG_SORT, value.name) }
     }
 
     /** Show or hide [tab]. The last visible tab can't be hidden. */
