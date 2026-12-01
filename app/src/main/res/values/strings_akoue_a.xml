@@ -67,6 +67,7 @@
     <string name="ak_a_err_cant_read">couldn\'t read the file</string>
     <string name="ak_a_err_no_write_permission">no write permission</string>
     <string name="ak_a_err_write_failed">error while saving</string>
+    <string name="ak_a_err_some_files">%1$d of %2$d files were not changed: %3$s</string>
     <string name="ak_a_err_cant_open_for_write">couldn\'t open the file for writing</string>
 
     <!-- File deletion errors -->

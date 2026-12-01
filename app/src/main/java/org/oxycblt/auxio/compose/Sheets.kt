@@ -260,11 +260,19 @@ sealed interface PlaylistAction {
 
     data object ImportInto : PlaylistAction
 
+    data object ChangeCover : PlaylistAction
+
+    data object RemoveCover : PlaylistAction
+
     data object Delete : PlaylistAction
 }
 
 @Composable
-fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) {
+fun PlaylistMenuContent(
+    playlist: Playlist,
+    hasCustomCover: Boolean,
+    onAction: (PlaylistAction) -> Unit,
+) {
     val context = LocalContext.current
     var mode by remember(playlist) { mutableStateOf("menu") }
     var name by remember(playlist) { mutableStateOf(playlist.label(context)) }
@@ -295,6 +303,13 @@ fun PlaylistMenuContent(playlist: Playlist, onAction: (PlaylistAction) -> Unit) 
                     onAction(PlaylistAction.Queue)
                 }
                 MenuItem(stringResource(R.string.ak_b_rename)) { mode = "rename" }
+                MenuItem(stringResource(R.string.ak_b_change_cover)) {
+                    onAction(PlaylistAction.ChangeCover)
+                }
+                if (hasCustomCover)
+                    MenuItem(stringResource(R.string.ak_b_remove_cover)) {
+                        onAction(PlaylistAction.RemoveCover)
+                    }
                 MenuItem(stringResource(R.string.ak_b_export_m3u)) { mode = "export" }
                 MenuItem(stringResource(R.string.ak_b_replace_with_m3u)) {
                     onAction(PlaylistAction.ImportInto)

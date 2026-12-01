@@ -62,6 +62,7 @@
     <string name="ak_a_err_cant_read">não foi possível ler o arquivo</string>
     <string name="ak_a_err_no_write_permission">sem permissão de escrita</string>
     <string name="ak_a_err_write_failed">erro ao gravar</string>
+    <string name="ak_a_err_some_files">%1$d de %2$d arquivos não foram alterados: %3$s</string>
     <string name="ak_a_err_cant_open_for_write">não foi possível abrir o arquivo para escrita</string>
 
     <string name="ak_a_err_not_deleted">o Android não apagou o arquivo</string>

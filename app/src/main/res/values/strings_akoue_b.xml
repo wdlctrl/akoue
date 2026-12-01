@@ -18,6 +18,9 @@
     <string name="ak_b_add_to_queue">add to queue</string>
     <string name="ak_b_rename">rename</string>
     <string name="ak_b_export_m3u">export .m3u</string>
+    <string name="ak_b_change_cover">change cover</string>
+    <string name="ak_b_remove_cover">remove cover</string>
+    <string name="ak_b_cover_failed">Couldn\'t read that image</string>
     <string name="ak_b_replace_with_m3u">replace with imported .m3u</string>
     <string name="ak_b_delete">delete</string>
     <string name="ak_b_save">save</string>

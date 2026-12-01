@@ -61,11 +61,12 @@ fun CoverCollection.prominent(): Cover? =
 
 /**
  * Real cover art when available, otherwise generated typographic art: [code] in big type (or just
- * its prefix on small thumbnails) and [caption] in the corner.
+ * its prefix on small thumbnails) and [caption] in the corner. [cover] is a musikr [Cover] or an
+ * image [java.io.File] (playlist covers picked by the user).
  */
 @Composable
 fun Artwork(
-    cover: Cover?,
+    cover: Any?,
     code: String,
     caption: String?,
     modifier: Modifier = Modifier,
@@ -75,7 +76,7 @@ fun Artwork(
 ) {
     val shape = artShape(corner, circle)
     val round = shape == CircleShape
-    var failed by remember(cover?.id) { mutableStateOf(false) }
+    var failed by remember((cover as? Cover)?.id ?: cover) { mutableStateOf(false) }
     Box(
         modifier
             .size(size)

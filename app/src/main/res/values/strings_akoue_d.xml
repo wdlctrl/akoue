@@ -51,6 +51,9 @@
     <string name="ak_d_section_tracks">TRACKS</string>
     <string name="ak_d_crumb_playlist">PLAYLIST</string>
     <string name="ak_d_options">[options]</string>
+    <string name="ak_d_change_cover">[change cover]</string>
+    <string name="ak_d_saving_cover">[saving cover…]</string>
+    <string name="ak_d_cover_saved">Cover saved in the album files</string>
     <string name="ak_d_playlist_empty">empty playlist. swipe a track to the right\nor tap + to add one.</string>
     <string name="ak_d_crumb_genre">GENRE</string>
     <string name="ak_d_section_artists">ARTISTS</string>

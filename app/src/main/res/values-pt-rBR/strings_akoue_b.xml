@@ -15,6 +15,9 @@
     <string name="ak_b_add_to_queue">adicionar à fila</string>
     <string name="ak_b_rename">renomear</string>
     <string name="ak_b_export_m3u">exportar .m3u</string>
+    <string name="ak_b_change_cover">alterar capa</string>
+    <string name="ak_b_remove_cover">remover capa</string>
+    <string name="ak_b_cover_failed">Não foi possível ler essa imagem</string>
     <string name="ak_b_replace_with_m3u">substituir por .m3u importado</string>
     <string name="ak_b_delete">excluir</string>
     <string name="ak_b_save">salvar</string>

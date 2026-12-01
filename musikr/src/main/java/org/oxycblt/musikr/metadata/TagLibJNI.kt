@@ -45,4 +45,6 @@ internal object TagLibJNI {
         keys: Array<String>,
         values: Array<Array<String>>,
     ): String?
+
+    external fun writePictureNative(path: String, data: ByteArray?, mime: String?): String?
 }

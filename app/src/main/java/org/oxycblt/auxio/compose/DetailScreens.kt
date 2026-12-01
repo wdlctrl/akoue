@@ -95,6 +95,7 @@ fun AlbumDetail(album: Album, currentSong: Song?, actions: DetailActions) {
         },
         onPlay = { actions.playAll(songs, false) },
         onShuffle = { actions.playAll(songs, true) },
+        extra = { AlbumCoverButton(album) },
     ) {
         songList(songs, currentSong, actions, Numbering.TRACK)
     }
@@ -156,12 +157,21 @@ fun ArtistDetail(
 fun PlaylistDetail(playlist: Playlist, currentSong: Song?, actions: DetailActions) {
     val context = LocalContext.current
     val songs = playlist.songs.visible(LocalHidden.current)
+    val name = playlist.label(context)
     DetailScaffold(
         crumb = stringResource(R.string.ak_d_crumb_playlist),
-        title = playlist.label(context),
+        title = name,
         subtitle = plural(R.plurals.ak_tracks, songs.size),
         meta = formatTime(songs.sumOf { it.durationMs }),
-        header = null,
+        header = {
+            Artwork(
+                playlist.artwork(),
+                codeFor(name, null),
+                name,
+                size = 148.dp,
+                corner = 14.dp,
+            )
+        },
         onPlay = { actions.playAll(songs, false) },
         onShuffle = { actions.playAll(songs, true) },
         extra = {

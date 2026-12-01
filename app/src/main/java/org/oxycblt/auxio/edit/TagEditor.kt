@@ -82,23 +82,24 @@ constructor(
         musicRepository.addUpdateListener(this)
     }
 
-    /** Non-null when Android 11+ needs the user's permission before this file can be changed. */
-    private fun consentFor(song: Song): IntentSender? {
-        val uri = song.uri
-        if (
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.R || uri.authority != MediaStore.AUTHORITY
-        ) {
-            return null
-        }
-        val granted =
-            context.checkUriPermission(
-                uri,
-                Process.myPid(),
-                Process.myUid(),
-                Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-            ) == PackageManager.PERMISSION_GRANTED
-        return if (granted) null
-        else MediaStore.createWriteRequest(context.contentResolver, listOf(uri)).intentSender
+    /** Non-null when Android 11+ needs the user's permission before these files can be changed. */
+    private fun consentFor(songs: List<Song>): IntentSender? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val missing =
+            songs
+                .map { it.uri }
+                .filter { uri ->
+                    uri.authority == MediaStore.AUTHORITY &&
+                        context.checkUriPermission(
+                            uri,
+                            Process.myPid(),
+                            Process.myUid(),
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                        ) != PackageManager.PERMISSION_GRANTED
+                }
+                .distinct()
+        return if (missing.isEmpty()) null
+        else MediaStore.createWriteRequest(context.contentResolver, missing).intentSender
     }
 
     /**
@@ -109,69 +110,122 @@ constructor(
         song: Song,
         fields: Map<String, List<String>>,
         askConsent: Boolean = true,
+    ): Result = edit(listOf(song), askConsent) { TagWriter.write(it, fields) }
+
+    /**
+     * Embed [jpeg] as the front cover of every song in [songs] (an album), replacing the pictures
+     * they had, so other players see it too. A null [jpeg] removes the embedded pictures.
+     */
+    suspend fun writeCover(
+        songs: List<Song>,
+        jpeg: ByteArray?,
+        askConsent: Boolean = true,
+    ): Result = edit(songs, askConsent) { TagWriter.writePicture(it, jpeg) }
+
+    /**
+     * Run [change] (a [TagWriter] call returning an error code or null) on a copy of each song's
+     * file and write the copies back. Files that fail are skipped; the result names how many.
+     */
+    private suspend fun edit(
+        songs: List<Song>,
+        askConsent: Boolean,
+        change: (File) -> String?,
     ): Result =
         withContext(Dispatchers.IO) {
             if (askConsent)
-                consentFor(song)?.let {
+                consentFor(songs)?.let {
                     return@withContext Result.NeedsConsent(it)
                 }
 
-            val ext =
-                song.path.name?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
-                    ?: return@withContext Result.Failed(
-                        context.getString(R.string.ak_a_err_no_extension),
-                    )
-            val dir = File(context.cacheDir, "tagedit").apply { mkdirs() }
-            val backup = File(dir, "backup.$ext")
-            val work = File(dir, "work.$ext")
-            val resolver = context.contentResolver
-            try {
-                val input =
-                    resolver.openInputStream(song.uri)
-                        ?: return@withContext Result.Failed(
-                            context.getString(R.string.ak_a_err_cant_read),
-                        )
-                input.use { i -> backup.outputStream().use { i.copyTo(it) } }
-                backup.copyTo(work, overwrite = true)
+            var done = 0
+            var firstError: String? = null
+            for (song in songs) {
+                val error =
+                    try {
+                        editFile(song, change)
+                    } catch (e: SecurityException) {
+                        if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                                e is RecoverableSecurityException
+                        ) {
+                            // Android 10 asks file by file. Files already written are written
+                            // again after consent, which leaves them the same.
+                            if (done > 0) musicRepository.requestIndex(true)
+                            return@withContext Result.NeedsConsent(
+                                e.userAction.actionIntent.intentSender,
+                            )
+                        }
+                        L.e(e, "No permission to write ${song.uri}")
+                        context.getString(R.string.ak_a_err_no_write_permission)
+                    } catch (e: Exception) {
+                        L.e(e, "Unable to write ${song.uri}")
+                        e.message ?: context.getString(R.string.ak_a_err_write_failed)
+                    }
+                if (error == null) done++ else if (firstError == null) firstError = error
+            }
 
-                TagWriter.write(work, fields)?.let {
-                    return@withContext Result.Failed(writeError(it))
-                }
-
-                val playlists = playlistsWith(song)
-                try {
-                    writeBack(work, song.uri)
-                } catch (e: Exception) {
-                    // Opening for write may have failed before touching anything; if not, the
-                    // file may be half written, so put the original bytes back.
-                    if (e !is SecurityException) runCatching { writeBack(backup, song.uri) }
-                    throw e
-                }
-
-                synchronized(pending) {
-                    pending.add(PendingFix(song.path.resolve(context), song.uid, playlists))
-                }
-                L.d("Tags written to ${song.path}, reloading library")
+            if (done > 0) {
+                L.d("Wrote $done of ${songs.size} files, reloading library")
                 musicRepository.requestIndex(true)
-                Result.Done
-            } catch (e: SecurityException) {
-                if (
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                        e is RecoverableSecurityException
-                ) {
-                    Result.NeedsConsent(e.userAction.actionIntent.intentSender)
-                } else {
-                    L.e(e, "No permission to write ${song.uri}")
-                    Result.Failed(context.getString(R.string.ak_a_err_no_write_permission))
-                }
-            } catch (e: Exception) {
-                L.e(e, "Unable to write tags to ${song.uri}")
-                Result.Failed(e.message ?: context.getString(R.string.ak_a_err_write_failed))
-            } finally {
-                backup.delete()
-                work.delete()
+            }
+            when {
+                firstError == null -> Result.Done
+                songs.size == 1 -> Result.Failed(firstError)
+                else ->
+                    Result.Failed(
+                        context.getString(
+                            R.string.ak_a_err_some_files,
+                            songs.size - done,
+                            songs.size,
+                            firstError,
+                        ),
+                    )
             }
         }
+
+    /**
+     * Copy [song]'s file to the cache, apply [change] and write it back, restoring the original if
+     * writing back fails halfway. Returns an error message, or null when the file was written.
+     * Throws [SecurityException] when there is no permission to write.
+     */
+    private fun editFile(song: Song, change: (File) -> String?): String? {
+        val ext =
+            song.path.name?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
+                ?: return context.getString(R.string.ak_a_err_no_extension)
+        val dir = File(context.cacheDir, "tagedit").apply { mkdirs() }
+        val backup = File(dir, "backup.$ext")
+        val work = File(dir, "work.$ext")
+        try {
+            val input =
+                context.contentResolver.openInputStream(song.uri)
+                    ?: return context.getString(R.string.ak_a_err_cant_read)
+            input.use { i -> backup.outputStream().use { i.copyTo(it) } }
+            backup.copyTo(work, overwrite = true)
+
+            change(work)?.let {
+                return writeError(it)
+            }
+
+            val playlists = playlistsWith(song)
+            try {
+                writeBack(work, song.uri)
+            } catch (e: Exception) {
+                // Opening for write may have failed before touching anything; if not, the file
+                // may be half written, so put the original bytes back.
+                if (e !is SecurityException) runCatching { writeBack(backup, song.uri) }
+                throw e
+            }
+
+            synchronized(pending) {
+                pending.add(PendingFix(song.path.resolve(context), song.uid, playlists))
+            }
+            L.d("Wrote ${song.path}")
+            return null
+        } finally {
+            backup.delete()
+            work.delete()
+        }
+    }
 
     /** Overwrite [uri] with [src], truncating whatever is left over from a longer original. */
     private fun writeBack(src: File, uri: Uri) {

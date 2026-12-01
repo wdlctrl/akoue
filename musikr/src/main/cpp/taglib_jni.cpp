@@ -410,3 +410,64 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_writeNative(JNIEnv *env,
         return env->NewStringUTF(e.what());
     }
 }
+
+/**
+ * Replace the embedded pictures of the file at [jpath] with one front cover ([jdata], [jmime]).
+ * A null [jdata] removes every embedded picture instead.
+ *
+ * Returns null on success or an error message, like writeNative: "unsupported" when the format
+ * can't hold pictures, "save_failed" or "unreadable".
+ */
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_oxycblt_musikr_metadata_TagLibJNI_writePictureNative(JNIEnv *env,
+        jobject /* this */,
+        jstring jpath,
+        jbyteArray jdata,
+        jstring jmime) {
+    std::string path = toTagString(env, jpath).to8Bit(true);
+    try {
+        {
+            TagLib::FileRef ref {path.c_str(), false};
+            if (ref.isNull() || ref.file() == nullptr) {
+                return env->NewStringUTF("unsupported");
+            }
+            TagLib::File *file = ref.file();
+            // An MP3 without an ID3v2 tag has nowhere to put a picture until one is created.
+            if (auto *mpeg = dynamic_cast<TagLib::MPEG::File *>(file)) {
+                mpeg->ID3v2Tag(true);
+            }
+
+            TagLib::List<TagLib::VariantMap> pictures;
+            if (jdata != nullptr) {
+                jsize length = env->GetArrayLength(jdata);
+                jbyte *bytes = env->GetByteArrayElements(jdata, nullptr);
+                TagLib::ByteVector data {reinterpret_cast<const char *>(bytes),
+                        static_cast<unsigned int>(length)};
+                env->ReleaseByteArrayElements(jdata, bytes, JNI_ABORT);
+
+                TagLib::VariantMap picture;
+                picture.insert("data", data);
+                picture.insert("mimeType", toTagString(env, jmime));
+                picture.insert("description", TagLib::String());
+                picture.insert("pictureType", TagLib::String("Front Cover"));
+                pictures.append(picture);
+            }
+
+            if (!file->setComplexProperties("PICTURE", pictures)) {
+                return env->NewStringUTF("unsupported");
+            }
+            if (!file->save()) {
+                return env->NewStringUTF("save_failed");
+            }
+        }
+
+        TagLib::FileRef check {path.c_str(), true, TagLib::AudioProperties::Fast};
+        if (check.isNull() || check.audioProperties() == nullptr) {
+            return env->NewStringUTF("unreadable");
+        }
+        return nullptr;
+    } catch (std::exception &e) {
+        LOGE("Unable to write picture to %s: %s", path.c_str(), e.what());
+        return env->NewStringUTF(e.what());
+    }
+}

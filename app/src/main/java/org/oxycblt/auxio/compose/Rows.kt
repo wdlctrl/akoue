@@ -339,6 +339,7 @@ fun PlaylistCard(
     onMenu: () -> Unit,
 ) {
     val context = LocalContext.current
+    val name = playlist.label(context)
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth()
@@ -346,12 +347,13 @@ fun PlaylistCard(
             .background(Z.Surface1)
             .border(1.dp, Z.Zinc900, shape)
             .combinedClickable(onClick = onOpen, onLongClick = onMenu)
-            .padding(16.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Artwork(playlist.artwork(), codeFor(name, null), null, size = 52.dp, corner = 10.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(
-                playlist.label(context),
+                name,
                 style = sans(16),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

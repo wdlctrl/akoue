@@ -50,6 +50,9 @@
     <string name="ak_d_section_tracks">FAIXAS</string>
     <string name="ak_d_crumb_playlist">PLAYLIST</string>
     <string name="ak_d_options">[opções]</string>
+    <string name="ak_d_change_cover">[trocar capa]</string>
+    <string name="ak_d_saving_cover">[gravando capa…]</string>
+    <string name="ak_d_cover_saved">Capa gravada nos arquivos do álbum</string>
     <string name="ak_d_playlist_empty">playlist vazia. arraste uma faixa para a direita\nou toque em + para adicionar.</string>
     <string name="ak_d_crumb_genre">GÊNERO</string>
     <string name="ak_d_section_artists">ARTISTAS</string>

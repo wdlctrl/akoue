@@ -18,10 +18,12 @@
 package org.oxycblt.auxio.compose
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -96,10 +98,14 @@ constructor(
     private val listSettings: ListSettings,
     private val hiddenSongs: HiddenSongs,
     private val playStats: PlayStats,
+    private val playlistCovers: PlaylistCovers,
 ) : ViewModel(), MusicRepository.UpdateListener {
     private var rebuildJob: Job? = null
 
     val hiddenEntries: StateFlow<List<HiddenSongs.Entry>> = hiddenSongs.entries
+
+    /** Covers the user picked for playlists. */
+    val playlistCoverFiles: StateFlow<Map<String, File>> = playlistCovers.files
 
     private val _snapshot = MutableStateFlow(LibrarySnapshot())
     val snapshot: StateFlow<LibrarySnapshot> = _snapshot
@@ -155,6 +161,13 @@ constructor(
                 .onFailure { L.e(it, "Unable to restore playlist ${playlist.uid}") }
         }
     }
+
+    /** Use the image at [uri] as the cover of [playlist]; [onDone] gets false on failure. */
+    fun setPlaylistCover(playlist: Playlist, uri: Uri, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch { onDone(playlistCovers.set(playlist, uri)) }
+    }
+
+    fun clearPlaylistCover(playlist: Playlist) = playlistCovers.clear(playlist)
 
     fun hide(song: Song) = hiddenSongs.hide(song)
 

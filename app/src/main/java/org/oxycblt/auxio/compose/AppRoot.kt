@@ -24,6 +24,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -104,8 +105,7 @@ fun AppRoot() {
     val queueIndex by queue.index.collectAsStateWithLifecycle()
 
     // Turning the phone sideways with something loaded opens the dock ("modo estante").
-    val landscape =
-        LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(landscape, song != null) {
         if (landscape && song != null) {
             app.queueOpen = false
@@ -133,6 +133,17 @@ fun AppRoot() {
             val (pl, cfg) = pendingExport ?: return@rememberLauncherForActivityResult
             if (uri != null) music.exportPlaylist(pl, uri, cfg)
             pendingExport = null
+        }
+    // --- Playlist cover through the photo picker (falls back to the document picker) ---
+    var coverTarget by remember { mutableStateOf<Playlist?>(null) }
+    val coverLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+            val pl = coverTarget
+            coverTarget = null
+            if (uri != null && pl != null)
+                library.setPlaylistCover(pl, uri) { ok ->
+                    if (!ok) app.showToast(context.getString(R.string.ak_b_cover_failed))
+                }
         }
     val m3uTypes =
         arrayOf(
@@ -170,6 +181,7 @@ fun AppRoot() {
 
     val hidden = snapshot.hidden
     val plays by library.plays.collectAsStateWithLifecycle()
+    val playlistCovers by library.playlistCoverFiles.collectAsStateWithLifecycle()
     val hiddenEntries by library.hiddenEntries.collectAsStateWithLifecycle()
 
     // --- Deleting files (may need the system's consent dialog) ---
@@ -279,6 +291,7 @@ fun AppRoot() {
         LocalAppState provides app,
         LocalHidden provides hidden,
         LocalPlays provides plays,
+        LocalPlaylistCovers provides playlistCovers,
     ) {
         Box(Modifier.fillMaxSize().background(Z.Bg)) {
             // imePadding: the keyboard pushes the bottom filter and the mini player up together.
@@ -480,7 +493,10 @@ fun AppRoot() {
                     val pl =
                         snapshot.playlists.firstOrNull { it.uid == menu.playlist.uid }
                             ?: menu.playlist
-                    PlaylistMenuContent(pl) { action ->
+                    PlaylistMenuContent(
+                        pl,
+                        hasCustomCover = playlistCovers.containsKey(PlaylistCovers.keyOf(pl.uid)),
+                    ) { action ->
                         app.playlistMenu = null
                         when (action) {
                             PlaylistAction.Play -> homeActions.playPlaylist(pl)
@@ -505,7 +521,17 @@ fun AppRoot() {
                                 importTarget = pl
                                 importLauncher.launch(m3uTypes)
                             }
+                            PlaylistAction.ChangeCover -> {
+                                coverTarget = pl
+                                coverLauncher.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                    ),
+                                )
+                            }
+                            PlaylistAction.RemoveCover -> library.clearPlaylistCover(pl)
                             PlaylistAction.Delete -> {
+                                library.clearPlaylistCover(pl)
                                 music.deletePlaylist(pl, rude = true)
                                 if ((app.route as? Route.PlaylistDetail)?.playlist?.uid == pl.uid)
                                     app.pop()

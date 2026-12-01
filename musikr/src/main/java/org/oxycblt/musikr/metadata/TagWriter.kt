@@ -38,4 +38,12 @@ object TagWriter {
         val values = keys.map { fields.getValue(it).toTypedArray() }.toTypedArray()
         return TagLibJNI.writeNative(file.absolutePath, keys, values)
     }
+
+    /**
+     * Replace the embedded pictures of [file] with a single front cover. A null [data] removes
+     * every embedded picture. Error codes as in [write] (`unsupported` means the format can't hold
+     * pictures).
+     */
+    fun writePicture(file: File, data: ByteArray?, mime: String = "image/jpeg"): String? =
+        TagLibJNI.writePictureNative(file.absolutePath, data, mime)
 }
