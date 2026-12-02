@@ -1,0 +1,5 @@
+- Playlist covers: pick any image as a playlist's cover from its menu. Playlists now show art on their cards and screen
+- Album covers: "[change cover]" on the album screen embeds the image in every track, so other players see it too
+- Shelf mode: turn the phone sideways while music is loaded for a landscape player with the queue beside it, made to sit on a stand
+- Tracks tab: sort by title, artist, genre or most played
+- Player: swipe the cover to skip to the next or previous track

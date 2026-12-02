@@ -8,6 +8,7 @@ akoue (do grego ἄκουε, "ouça!") é um player de música offline para a su
 - Importa e exporta playlists .m3u
 - Edição de tags, ocultar faixas da biblioteca, mais tocadas
 - Reprodução com Media3 ExoPlayer e suporte a ReplayGain
+- Capas próprias para playlists e álbuns; a do álbum é gravada nos arquivos
 - Capas quadradas ou redondas, cinco cores de destaque
 - Sem anúncios, sem rastreadores, sem Google Play Services
 

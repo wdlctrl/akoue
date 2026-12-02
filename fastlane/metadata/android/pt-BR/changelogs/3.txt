@@ -1,0 +1,5 @@
+- Capas de playlist: escolha qualquer imagem pelo menu da playlist. Agora as playlists mostram capa nos cards e na tela
+- Capas de álbum: "[trocar capa]" grava a imagem em todas as faixas, e outros players também a veem
+- Modo estante: vire o celular com uma música carregada para um player na horizontal com a fila ao lado
+- Aba Músicas: ordene por título, artista, gênero ou mais tocadas
+- Player: deslize a capa para pular para a próxima faixa ou voltar à anterior

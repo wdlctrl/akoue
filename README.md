@@ -32,6 +32,7 @@ A interface está em inglês e em português do Brasil e segue o idioma do apare
 - Deslize uma faixa para a direita para pôr numa playlist, ou segure para abrir o menu e selecionar várias.
 - Importa e exporta playlists `.m3u`.
 - Edição de tags, faixas ocultas e as mais tocadas.
+- Capa própria para playlists e para álbuns. A do álbum é gravada dentro dos arquivos, e outros players também a veem.
 - Reprodução com Media3 ExoPlayer, com ReplayGain, capas embutidas e suporte a vários artistas, discos e tipos de lançamento.
 - Cinco cores de destaque e capas quadradas ou redondas.
 
