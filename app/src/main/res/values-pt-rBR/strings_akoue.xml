@@ -61,6 +61,7 @@
     <string name="ak_f_help_fields">procura só nesse campo</string>
     <string name="ak_f_help_plays">vezes tocada</string>
     <string name="ak_f_help_added">adicionadas há pouco (d, w, mo, y)</string>
+    <string name="ak_f_help_last">sem tocar há tempo (inclui nunca tocadas)</string>
     <string name="ak_f_help_is">lossless, lossy, played, unplayed</string>
     <string name="ak_f_help_not">- exclui</string>
     <string name="ak_f_help_quotes">aspas mantêm espaços</string>

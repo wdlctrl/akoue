@@ -63,7 +63,8 @@ class FilterQueryTest {
     private val bare =
         mp3.copy(text = "untitled", title = "untitled", kbps = 0, khz = 0.0, year = null)
 
-    private fun FilterQuery.hits(song: SongFacts, plays: Int = 0) = matches(song, plays, now)
+    private fun FilterQuery.hits(song: SongFacts, plays: Int = 0, lastPlayedMs: Long? = null) =
+        matches(song, PlayFacts(plays, lastPlayedMs), now)
 
     private fun q(text: String) = FilterQuery.parse(text)
 
@@ -143,6 +144,22 @@ class FilterQueryTest {
         assertTrue(q("added:>1y").hits(mp3))
         assertTrue(q("added:<1w").hits(flac))
         assertTrue(q("added:<2mo").hits(flac))
+    }
+
+    @Test
+    fun lastPlayed() {
+        val recent = now - 2 * day
+        val old = now - 400 * day
+        assertTrue(q("last:>180d").hits(flac, plays = 3, lastPlayedMs = old))
+        assertFalse(q("last:>180d").hits(flac, plays = 3, lastPlayedMs = recent))
+        // Never played counts as played infinitely long ago.
+        assertTrue(q("last:>180d").hits(flac))
+        assertTrue(q("last:>1y").hits(flac))
+        assertFalse(q("last:<1w").hits(flac))
+        assertTrue(q("last:<1w").hits(flac, plays = 1, lastPlayedMs = recent))
+        assertFalse(q("last:2d").hits(flac))
+        assertTrue(q("-last:>180d").hits(flac, plays = 1, lastPlayedMs = recent))
+        assertFalse(q("-last:>180d").hits(flac))
     }
 
     @Test

@@ -41,13 +41,21 @@ data class SongFacts(
     val lossless: Boolean,
 )
 
+/** What the play statistics say about one song. */
+data class PlayFacts(
+    val plays: Int = 0,
+    /** When the song last counted as played, or null if it never did. */
+    val lastPlayedMs: Long? = null,
+)
+
 /**
  * The console filter query. Plain words match anywhere; `key:value` terms filter one field:
  * `ext:flac`, `kbps:>300`, `khz:>=96`, `year:2010..2020`, `dur:<3m`, `path:rock`, `artist:`,
- * `album:`, `genre:`, `title:`, `plays:0`, `added:<30d`, `is:lossless`. A leading `-` negates a
- * term, commas mean "any of" (`ext:flac,alac`) and quotes keep spaces (`artist:"pink floyd"`).
- * Every term must match. A term with an unknown key or a value that doesn't parse is treated as a
- * plain word, so a typo never empties the list.
+ * `album:`, `genre:`, `title:`, `plays:0`, `added:<30d`, `last:>180d`, `is:lossless`.
+ *
+ * A leading `-` negates a term, commas mean "any of" (`ext:flac,alac`) and quotes keep spaces
+ * (`artist:"pink floyd"`). Every term must match. A term with an unknown key or a value that
+ * doesn't parse is treated as a plain word, so a typo never empties the list.
  */
 class FilterQuery private constructor(val terms: List<Term>) {
     val isEmpty: Boolean
@@ -57,22 +65,22 @@ class FilterQuery private constructor(val terms: List<Term>) {
     val hasOperators: Boolean
         get() = terms.any { it.condition !is Condition.Text }
 
-    fun matches(song: SongFacts, plays: Int, nowMs: Long): Boolean = terms.all {
-        it.negated != it.condition.matches(song, plays, nowMs)
+    fun matches(song: SongFacts, play: PlayFacts, nowMs: Long): Boolean = terms.all {
+        it.negated != it.condition.matches(song, play, nowMs)
     }
 
     class Term(val condition: Condition, val negated: Boolean)
 
     sealed interface Condition {
-        fun matches(song: SongFacts, plays: Int, nowMs: Long): Boolean
+        fun matches(song: SongFacts, play: PlayFacts, nowMs: Long): Boolean
 
         data class Text(val word: String) : Condition {
-            override fun matches(song: SongFacts, plays: Int, nowMs: Long) =
+            override fun matches(song: SongFacts, play: PlayFacts, nowMs: Long) =
                 song.text.contains(word)
         }
 
         data class Field(val field: TextField, val anyOf: List<String>) : Condition {
-            override fun matches(song: SongFacts, plays: Int, nowMs: Long): Boolean {
+            override fun matches(song: SongFacts, play: PlayFacts, nowMs: Long): Boolean {
                 val value = field.of(song)
                 return anyOf.any { word ->
                     if (field == TextField.EXT) value.split(' ').contains(word)
@@ -83,19 +91,19 @@ class FilterQuery private constructor(val terms: List<Term>) {
 
         data class Number(val field: NumberField, val range: ClosedFloatingPointRange<Double>) :
             Condition {
-            override fun matches(song: SongFacts, plays: Int, nowMs: Long): Boolean {
-                val value = field.of(song, plays, nowMs) ?: return false
+            override fun matches(song: SongFacts, play: PlayFacts, nowMs: Long): Boolean {
+                val value = field.of(song, play, nowMs) ?: return false
                 return value in range
             }
         }
 
         data class Flag(val flag: FlagKind) : Condition {
-            override fun matches(song: SongFacts, plays: Int, nowMs: Long) =
+            override fun matches(song: SongFacts, play: PlayFacts, nowMs: Long) =
                 when (flag) {
                     FlagKind.LOSSLESS -> song.lossless
                     FlagKind.LOSSY -> !song.lossless
-                    FlagKind.PLAYED -> plays > 0
-                    FlagKind.UNPLAYED -> plays == 0
+                    FlagKind.PLAYED -> play.plays > 0
+                    FlagKind.UNPLAYED -> play.plays == 0
                 }
         }
     }
@@ -109,17 +117,28 @@ class FilterQuery private constructor(val terms: List<Term>) {
         TITLE({ it.title }),
     }
 
-    enum class NumberField(val unit: ValueUnit, val of: (SongFacts, Int, Long) -> Double?) {
+    enum class NumberField(val unit: ValueUnit, val of: (SongFacts, PlayFacts, Long) -> Double?) {
         KBPS(ValueUnit.PLAIN, { s, _, _ -> s.kbps.takeIf { it > 0 }?.toDouble() }),
         KHZ(ValueUnit.KHZ, { s, _, _ -> s.khz.takeIf { it > 0 } }),
         YEAR(ValueUnit.PLAIN, { s, _, _ -> s.year?.toDouble() }),
         DUR(ValueUnit.DURATION, { s, _, _ -> s.durationMs.takeIf { it > 0 }?.div(1000.0) }),
-        PLAYS(ValueUnit.PLAIN, { _, p, _ -> p.toDouble() }),
+        PLAYS(ValueUnit.PLAIN, { _, p, _ -> p.plays.toDouble() }),
         /** Age in seconds, so `added:<30d` means "added in the last 30 days". */
         ADDED(
             ValueUnit.AGE,
             { s, _, now ->
                 s.addedMs.takeIf { it > 0 }?.let { (now - it).coerceAtLeast(0) / 1000.0 }
+            },
+        ),
+        /**
+         * Seconds since the song last played, so `last:>180d` means "not played in six months". A
+         * song that never played counts as played infinitely long ago.
+         */
+        LAST(
+            ValueUnit.AGE,
+            { _, p, now ->
+                p.lastPlayedMs?.let { (now - it).coerceAtLeast(0) / 1000.0 }
+                    ?: Double.POSITIVE_INFINITY
             },
         ),
     }
@@ -170,6 +189,7 @@ class FilterQuery private constructor(val terms: List<Term>) {
                 "duracao" to NumberField.DUR,
                 "plays" to NumberField.PLAYS,
                 "added" to NumberField.ADDED,
+                "last" to NumberField.LAST,
             )
 
         private val FLAGS =
@@ -194,6 +214,7 @@ class FilterQuery private constructor(val terms: List<Term>) {
                 "genre:",
                 "plays:",
                 "added:",
+                "last:",
                 "is:",
             )
 

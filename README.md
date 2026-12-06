@@ -28,7 +28,7 @@ A interface está em inglês e em português do Brasil e segue o idioma do apare
 
 - Tela inicial panorâmica: faixas, álbuns, artistas, gêneros, playlists e pastas, deslizando para os lados. Você escolhe quais abas aparecem e em que ordem.
 - Filtro instantâneo na parte de baixo da tela, ao alcance do polegar. Procura em título, artista, álbum, formato e pasta.
-- Operadores no filtro: `ext:flac`, `kbps:>300`, `year:2010..2020`, `dur:<3m`, `path:rock`, `plays:0`, `added:<30d`, `is:lossless`, com `-` para excluir. Toque em `?` no filtro para ver todos.
+- Operadores no filtro: `ext:flac`, `kbps:>300`, `year:2010..2020`, `dur:<3m`, `path:rock`, `plays:0`, `added:<30d`, `last:>180d`, `is:lossless`, com `-` para excluir. Toque em `?` no filtro para ver todos.
 - Deslize uma faixa para a direita para pôr numa playlist, ou segure para abrir o menu e selecionar várias.
 - Importa e exporta playlists `.m3u`.
 - Edição de tags, faixas ocultas e as mais tocadas.

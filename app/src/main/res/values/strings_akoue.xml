@@ -65,6 +65,7 @@
     <string name="ak_f_help_fields">search one field only</string>
     <string name="ak_f_help_plays">times played</string>
     <string name="ak_f_help_added">added recently (d, w, mo, y)</string>
+    <string name="ak_f_help_last">not played for a while (never played counts)</string>
     <string name="ak_f_help_is">lossless, lossy, played, unplayed</string>
     <string name="ak_f_help_not">- excludes</string>
     <string name="ak_f_help_quotes">quotes keep spaces</string>

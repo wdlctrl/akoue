@@ -273,7 +273,7 @@ constructor(
         val songs =
             snap.songs.filter { song ->
                 val facts = snap.facts[song] ?: return@filter false
-                query.matches(facts, plays[song]?.count ?: 0, now)
+                query.matches(facts, plays[song].toFacts(), now)
             }
 
         if (query.hasOperators) {
@@ -340,3 +340,7 @@ constructor(
 
     private fun normalize(s: String) = s.foldAccents()
 }
+
+private fun PlayStat?.toFacts() =
+    if (this == null || count <= 0) PlayFacts()
+    else PlayFacts(count, lastPlayedMs.takeIf { it > 0 })

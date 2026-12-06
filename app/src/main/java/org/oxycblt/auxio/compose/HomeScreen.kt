@@ -327,8 +327,7 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
     val songs =
         remember(filtered.songs, plays, sort) {
             val byTitle = compareBy<Song> { it.name }
-            val byAlbum =
-                compareBy<Song>({ it.album.name }, { it.disc?.number }, { it.track })
+            val byAlbum = compareBy<Song>({ it.album.name }, { it.disc?.number }, { it.track })
             when (sort) {
                 SongSort.TITLE -> filtered.songs.sortedWith(byTitle)
                 SongSort.ARTIST ->
@@ -519,6 +518,7 @@ private fun FilterHelp() {
             "artist: album: genre: title:" to R.string.ak_f_help_fields,
             "plays:0" to R.string.ak_f_help_plays,
             "added:<30d" to R.string.ak_f_help_added,
+            "last:>180d" to R.string.ak_f_help_last,
             "is:lossless" to R.string.ak_f_help_is,
             "-ext:mp3" to R.string.ak_f_help_not,
             "artist:\"pink floyd\"" to R.string.ak_f_help_quotes,
