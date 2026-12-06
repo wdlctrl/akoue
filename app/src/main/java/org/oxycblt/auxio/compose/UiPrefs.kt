@@ -68,6 +68,8 @@ object UiPrefs {
     private const val KEY_COVER_SHAPE = "akoue_cover_shape"
     private const val KEY_TABS = "akoue_home_tabs"
     private const val KEY_SONG_SORT = "akoue_song_sort"
+    private const val KEY_QUICK_PLAYLIST = "akoue_quick_playlist"
+    private const val KEY_QUICK_PLAYLIST_PENDING = "akoue_quick_playlist_pending"
 
     private var prefs: SharedPreferences? = null
 
@@ -78,6 +80,14 @@ object UiPrefs {
         private set
 
     var songSort by mutableStateOf(SongSort.TITLE)
+        private set
+
+    /** UID of the playlist the cover double tap adds to: the last one songs were added to. */
+    var quickPlaylist by mutableStateOf<String?>(null)
+        private set
+
+    /** Name of a playlist just created, until it shows up in the library and gets its UID. */
+    var quickPlaylistPending by mutableStateOf<String?>(null)
         private set
 
     /** Every tab, in display order, including hidden ones. */
@@ -103,6 +113,23 @@ object UiPrefs {
             p.getString(KEY_SONG_SORT, null)?.let {
                 runCatching { SongSort.valueOf(it) }.getOrNull()
             } ?: SongSort.TITLE
+        quickPlaylist = p.getString(KEY_QUICK_PLAYLIST, null)
+        quickPlaylistPending = p.getString(KEY_QUICK_PLAYLIST_PENDING, null)
+    }
+
+    fun rememberQuickPlaylist(uid: String?) {
+        quickPlaylist = uid
+        quickPlaylistPending = null
+        prefs?.edit {
+            putString(KEY_QUICK_PLAYLIST, uid)
+            remove(KEY_QUICK_PLAYLIST_PENDING)
+        }
+    }
+
+    /** A playlist named [name] is being created; it becomes the quick playlist once it exists. */
+    fun rememberCreatedPlaylist(name: String) {
+        quickPlaylistPending = name
+        prefs?.edit { putString(KEY_QUICK_PLAYLIST_PENDING, name) }
     }
 
     fun chooseAccent(value: Accent) {

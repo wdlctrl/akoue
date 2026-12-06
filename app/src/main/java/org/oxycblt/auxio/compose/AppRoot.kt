@@ -212,6 +212,42 @@ fun AppRoot() {
             }
         }
 
+    // A playlist created from the drawer gets its UID only once it is in the library.
+    val pendingQuick = UiPrefs.quickPlaylistPending
+    LaunchedEffect(snapshot.playlists, pendingQuick) {
+        if (pendingQuick == null) return@LaunchedEffect
+        snapshot.playlists
+            .lastOrNull { it.name.raw == pendingQuick }
+            ?.let { UiPrefs.rememberQuickPlaylist(it.uid.toString()) }
+    }
+
+    /**
+     * Cover double tap: add [s] to the last playlist songs were added to, without a dialog. Opens
+     * the normal drawer when there is none yet. Returns true when the song was added.
+     */
+    fun quickAdd(s: Song): Boolean {
+        val pl = snapshot.playlists.firstOrNull { it.uid.toString() == UiPrefs.quickPlaylist }
+        if (pl == null) {
+            app.openDrawerFor(s, s.fullLabel(context))
+            return false
+        }
+        if (pl.songs.contains(s)) {
+            app.showToast(context.getString(R.string.ak_b_already_in, pl.name.raw))
+            return false
+        }
+        music.addToPlaylist(listOf(s), pl)
+        app.showToast(
+            context.getString(R.string.ak_b_added_to_playlist_count, formatCount(1), pl.name.raw),
+            context.getString(R.string.ak_b_undo),
+        ) {
+            // The song wasn't in the playlist before, so removing every copy undoes exactly this.
+            library.snapshot.value.playlists
+                .firstOrNull { it.uid == pl.uid }
+                ?.let { library.removeFromPlaylist(it, s) }
+        }
+        return true
+    }
+
     fun deleteSong(s: Song) {
         when (val r = SongDeleter.delete(context, s)) {
             DeleteResult.Done -> onDeleted()
@@ -425,6 +461,7 @@ fun AppRoot() {
                         }
                     },
                     onQueue = { app.queueOpen = true },
+                    onQuickAdd = { song?.let(::quickAdd) ?: false },
                     onOpenAlbum = { song?.let { app.push(Route.AlbumDetail(it.album)) } },
                     onOpenArtist = {
                         song?.artists?.firstOrNull()?.let { app.push(Route.ArtistDetail(it)) }
@@ -448,6 +485,7 @@ fun AppRoot() {
                         target = drawer,
                         playlists = snapshot.playlists,
                         onAssign = { pl ->
+                            UiPrefs.rememberQuickPlaylist(pl.uid.toString())
                             val fresh = songs.filterNot { pl.songs.contains(it) }
                             if (fresh.isEmpty()) {
                                 app.showToast(
@@ -467,6 +505,7 @@ fun AppRoot() {
                             app.exitBatch()
                         },
                         onCreate = { name ->
+                            UiPrefs.rememberCreatedPlaylist(name)
                             music.createPlaylist(name, songs)
                             app.showToast(
                                 if (songs.isEmpty())
@@ -532,6 +571,8 @@ fun AppRoot() {
                             PlaylistAction.RemoveCover -> library.clearPlaylistCover(pl)
                             PlaylistAction.Delete -> {
                                 library.clearPlaylistCover(pl)
+                                if (UiPrefs.quickPlaylist == pl.uid.toString())
+                                    UiPrefs.rememberQuickPlaylist(null)
                                 music.deletePlaylist(pl, rude = true)
                                 if ((app.route as? Route.PlaylistDetail)?.playlist?.uid == pl.uid)
                                     app.pop()
@@ -685,6 +726,8 @@ private fun fileNameFor(name: String): String {
 
 private fun indexingLabel(context: Context, state: IndexingState?): String? =
     when (state) {
+        // A quiet load re-checks a library already on screen: nothing to report.
+        is IndexingState.Indexing if state.quiet -> null
         is IndexingState.Indexing ->
             when (val p = state.progress) {
                 is IndexingProgress.Songs ->

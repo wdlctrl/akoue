@@ -1,0 +1,2 @@
+- Abertura mais rápida: a biblioteca aparece na hora a partir da última leitura e é conferida com os arquivos em segundo plano, sem tela de carregamento
+- Player: toque duas vezes na capa para adicionar a música à última playlist usada

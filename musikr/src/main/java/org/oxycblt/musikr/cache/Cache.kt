@@ -41,6 +41,16 @@ interface Cache {
      * @return a [CacheResult] representing the result of the operation.
      */
     suspend fun read(file: File): CacheResult
+
+    /**
+     * Read every audio file in the cache without asking the file system, so a library can be shown
+     * right away while the real index runs. The [CachedFile.file]s returned have no parent
+     * directory.
+     *
+     * @return the cached audio files, or null if the cache cannot describe the whole library on
+     *   its own (empty, or written before file locations were stored).
+     */
+    suspend fun readAll(): List<CachedFile>? = null
 }
 
 /**

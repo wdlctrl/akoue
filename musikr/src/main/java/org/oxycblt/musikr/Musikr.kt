@@ -22,11 +22,15 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import org.oxycblt.musikr.covers.CoverResult
 import org.oxycblt.musikr.pipeline.EvaluateStep
 import org.oxycblt.musikr.pipeline.ExploreStep
 import org.oxycblt.musikr.pipeline.Explored
 import org.oxycblt.musikr.pipeline.ExtractStep
 import org.oxycblt.musikr.pipeline.Extracted
+import org.oxycblt.musikr.pipeline.RawPlaylist
+import org.oxycblt.musikr.pipeline.RawSong
 import org.oxycblt.musikr.util.merge
 import org.oxycblt.musikr.util.tryAsyncWith
 
@@ -52,6 +56,15 @@ interface Musikr {
      * @return A handle to the newly created library alongside further cleanup.
      */
     suspend fun run(onProgress: suspend (IndexingProgress) -> Unit = {}): LibraryResult
+
+    /**
+     * Build a library from the cache alone, without looking at the file system. It mirrors the
+     * last completed [run], so it is only a stand-in to show while a real [run] catches up.
+     *
+     * @return the cached library, or null if the cache cannot describe it on its own. Do not call
+     *   [LibraryResult.cleanup] on it.
+     */
+    suspend fun runCached(): LibraryResult?
 
     companion object {
         /**
@@ -143,6 +156,30 @@ private class MusikrImpl(
         merge(exploredTask, extractedTask, trackedExploredTask, trackedExtractedTask).await()
         LibraryResultImpl(config, library)
     }
+
+    override suspend fun runCached(): LibraryResult? =
+        withContext(Dispatchers.IO) {
+            val storage = config.storage
+            val cached = storage.cache.readAll() ?: return@withContext null
+            val items = Channel<Extracted>(Channel.UNLIMITED)
+            for (file in cached) {
+                val audio = file.audio ?: continue
+                val cover =
+                    audio.coverId?.let { id ->
+                        when (val result = storage.covers.obtain(id)) {
+                            is CoverResult.Hit -> result.cover
+                            // A cover went missing: let the real index sort it out.
+                            is CoverResult.Miss -> return@withContext null
+                        }
+                    }
+                items.send(RawSong(file.file, audio.properties, audio.tags, cover, file.addedMs))
+            }
+            for (playlist in storage.storedPlaylists.read()) {
+                items.send(RawPlaylist(playlist))
+            }
+            items.close()
+            LibraryResultImpl(config, evaluateStep.evaluate(items))
+        }
 }
 
 private class LibraryResultImpl(private val config: Config, override val library: MutableLibrary) :

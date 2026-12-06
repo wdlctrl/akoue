@@ -32,11 +32,13 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import org.oxycblt.musikr.tag.Date
 import org.oxycblt.musikr.util.correctWhitespace
 import org.oxycblt.musikr.util.splitEscaped
 
-@Database(entities = [CachedFileData::class], version = 70, exportSchema = false)
+@Database(entities = [CachedFileData::class], version = 71, exportSchema = false)
 internal abstract class CacheDatabase : RoomDatabase() {
     abstract fun readDao(): CacheReadDao
 
@@ -49,8 +51,24 @@ internal abstract class CacheDatabase : RoomDatabase() {
                     CacheDatabase::class.java,
                     "music_cache.db",
                 )
+                .addMigrations(MIGRATION_70_71)
                 .fallbackToDestructiveMigration(true)
                 .build()
+
+        /**
+         * v71 stores where each file lives (volume, path, size, file mime type) so the library
+         * can be rebuilt from the cache alone at startup. Existing rows keep their tags and get
+         * the new columns filled in on the next full index.
+         */
+        private val MIGRATION_70_71 =
+            object : Migration(70, 71) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE CachedFileData ADD COLUMN volume TEXT")
+                    db.execSQL("ALTER TABLE CachedFileData ADD COLUMN pathComponents TEXT")
+                    db.execSQL("ALTER TABLE CachedFileData ADD COLUMN size INTEGER")
+                    db.execSQL("ALTER TABLE CachedFileData ADD COLUMN fileMimeType TEXT")
+                }
+            }
     }
 }
 
@@ -111,6 +129,13 @@ internal data class CachedFileData(
     val replayGainTrackAdjustment: Float?,
     val replayGainAlbumAdjustment: Float?,
     val coverId: String?,
+    /** Serialized [org.oxycblt.musikr.fs.Volume] of the file, see VolumeCodec. */
+    val volume: String? = null,
+    /** Unix-style path of the file inside its volume. */
+    val pathComponents: String? = null,
+    val size: Long? = null,
+    /** Mime type reported by the file system (not the one sniffed from the audio). */
+    val fileMimeType: String? = null,
 ) {
     object Converters {
         @TypeConverter

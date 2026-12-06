@@ -225,8 +225,11 @@ sealed interface IndexingState {
      * Music loading is on-going.
      *
      * @param progress The current progress of the music loading.
+     * @param quiet True when a library from the cache is already on screen and this load only
+     *   checks it against the file system, so the UI need not show progress.
      */
-    data class Indexing(val progress: IndexingProgress) : IndexingState
+    data class Indexing(val progress: IndexingProgress, val quiet: Boolean = false) :
+        IndexingState
 
     /**
      * Music loading has completed.
@@ -407,9 +410,13 @@ constructor(
         val storage = Storage(cache, covers, storedPlaylists)
         val interpretation = Interpretation(nameFactory, separators)
         val config = Config(fs, storage, interpretation)
-        L.d("Running index...")
+        val musikr = Musikr.new(context, config)
+        // Cold start: show the library from the last index right away, then check it against
+        // the file system without making the user wait on it.
+        val quiet = withCache && currentRevision != null && showCachedLibrary(musikr)
+        L.d("Running index... [quiet=$quiet]")
         val start = System.currentTimeMillis()
-        val result = Musikr.new(context, config).run(::emitIndexingProgress)
+        val result = musikr.run { emitIndexingProgress(it, quiet) }
         L.d("Index finished in ${System.currentTimeMillis() - start}ms")
         // Music loading completed, update the revision right now so we re-use this work
         // later.
@@ -428,10 +435,29 @@ constructor(
         emitIndexingCompletion(null)
     }
 
-    private suspend fun emitIndexingProgress(progress: IndexingProgress) {
+    /** Emits the library rebuilt from the cache, if there is no library yet. */
+    private suspend fun showCachedLibrary(musikr: Musikr): Boolean {
+        if (synchronized(this) { library != null }) return false
+        val start = System.currentTimeMillis()
+        val cached =
+            try {
+                musikr.runCached()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                L.e("Could not load the library from the cache")
+                L.e(e.stackTraceToString())
+                null
+            } ?: return false
+        L.d("Cached library loaded in ${System.currentTimeMillis() - start}ms")
+        emitLibrary(cached.library)
+        return true
+    }
+
+    private suspend fun emitIndexingProgress(progress: IndexingProgress, quiet: Boolean) {
         yield()
         synchronized(this) {
-            currentIndexingState = IndexingState.Indexing(progress)
+            currentIndexingState = IndexingState.Indexing(progress, quiet)
             for (listener in indexingListeners) {
                 listener.onIndexingStateChanged()
             }

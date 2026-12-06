@@ -28,6 +28,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,9 +69,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,6 +184,8 @@ fun NowPlayingScreen(
     onClose: () -> Unit,
     onAdd: () -> Unit,
     onQueue: () -> Unit,
+    /** Double tap on the cover; true when the song was added (the cover pulses). */
+    onQuickAdd: () -> Boolean,
     onOpenAlbum: () -> Unit,
     onOpenArtist: () -> Unit,
 ) {
@@ -241,6 +246,10 @@ fun NowPlayingScreen(
             val scope = rememberCoroutineScope()
             val next by rememberUpdatedState(actions.next)
             val prev by rememberUpdatedState(actions.prev)
+            val openAlbum by rememberUpdatedState(onOpenAlbum)
+            val quickAdd by rememberUpdatedState(onQuickAdd)
+            val pulse = remember { Animatable(1f) }
+            val haptics = LocalHapticFeedback.current
             Artwork(
                 cover = song.cover,
                 code = codeFor(song.artistLabel(context), song.track),
@@ -251,6 +260,8 @@ fun NowPlayingScreen(
                 modifier =
                     Modifier.graphicsLayer {
                             translationX = swipe.value
+                            scaleX = pulse.value
+                            scaleY = pulse.value
                             alpha = 1f - (abs(swipe.value) / size.width).coerceIn(0f, 0.6f)
                         }
                         .shadow(24.dp, artShape(18.dp))
@@ -278,7 +289,21 @@ fun NowPlayingScreen(
                                 scope.launch { swipe.snapTo(dx) }
                             }
                         }
-                        .clickable(onClick = onOpenAlbum),
+                        // Tap opens the album; double tap adds to the last used playlist.
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { openAlbum() },
+                                onDoubleTap = {
+                                    if (quickAdd()) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        scope.launch {
+                                            pulse.animateTo(1.06f, tween(90))
+                                            pulse.animateTo(1f, spring())
+                                        }
+                                    }
+                                },
+                            )
+                        },
             )
         }
 

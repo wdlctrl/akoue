@@ -1,0 +1,2 @@
+- Faster startup: the library opens right away from the last scan and is checked against your files in the background, without the loading screen
+- Player: double tap the cover to add the song to the last playlist you used
