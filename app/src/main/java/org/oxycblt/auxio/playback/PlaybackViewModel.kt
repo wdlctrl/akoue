@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.list.ListSettings
 import org.oxycblt.auxio.list.adapter.UpdateInstructions
@@ -188,12 +189,18 @@ constructor(
         // Replace the previous position co-routine with a new one that uses the new
         // state information.
         lastPositionJob?.cancel()
+        // Paused, the position doesn't move: the value set above stays right.
+        if (!progression.isAdvancing) return
         lastPositionJob =
             viewModelScope.launch(Dispatchers.Default) {
-                while (true) {
-                    positionDs.value = progression.calculateElapsedPositionMs().msToDs()
-                    // Wait a deci-second for the next position tick.
-                    delay(100.milliseconds)
+                // Tick only while the UI collects the position. With the screen off or the app in
+                // the background nothing does, and waking up ten times a second would be wasted.
+                positionDs.subscriptionCount.collectLatest { subscribers ->
+                    while (subscribers > 0) {
+                        positionDs.value = progression.calculateElapsedPositionMs().msToDs()
+                        // Wait a deci-second for the next position tick.
+                        delay(100.milliseconds)
+                    }
                 }
             }
     }

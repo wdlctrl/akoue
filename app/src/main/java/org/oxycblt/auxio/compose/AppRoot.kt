@@ -28,6 +28,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,7 +99,10 @@ fun AppRoot() {
 
     val song by playback.song.collectAsStateWithLifecycle()
     val isPlaying by playback.isPlaying.collectAsStateWithLifecycle()
-    val positionDs by playback.positionDs.collectAsStateWithLifecycle()
+    // Kept as State and read through a lambda: the position changes ten times a second, and only
+    // the progress bars and clocks that read it should recompose, never this whole tree.
+    val positionDs = playback.positionDs.collectAsStateWithLifecycle()
+    val positionMs = remember(positionDs) { { positionDs.value.dsToMs() } }
     val repeatMode by playback.repeatMode.collectAsStateWithLifecycle()
     val shuffled by playback.isShuffled.collectAsStateWithLifecycle()
     val queueList by queue.queue.collectAsStateWithLifecycle()
@@ -113,10 +117,15 @@ fun AppRoot() {
         }
     }
 
-    val player =
-        PlayerUi(song, isPlaying, positionDs.dsToMs(), repeatMode, shuffled, queueList, queueIndex)
+    val player = PlayerUi(song, isPlaying, positionMs, repeatMode, shuffled, queueList, queueIndex)
     val indexingLabel = indexingLabel(context, indexing)
     val configured = sourceState.configured
+
+    // The now playing screen (and the dock, in landscape) covers everything. Once it is fully up,
+    // drop the mini player below it: its animated bars would keep redrawing the screen unseen.
+    val nowPlayingState = remember { MutableTransitionState(false) }
+    nowPlayingState.targetState = app.nowPlayingOpen && song != null
+    val nowPlayingCovers = nowPlayingState.isIdle && nowPlayingState.currentState
 
     // --- Playlist import / export through the Storage Access Framework ---
     var importTarget by remember { mutableStateOf<Playlist?>(null) }
@@ -433,21 +442,23 @@ fun AppRoot() {
                         }
                     }
                 }
-                MiniPlayer(
-                    player,
-                    playerActions,
-                    onOpen = { app.nowPlayingOpen = true },
-                    onAdd = {
-                        song?.let { s ->
-                            app.openDrawerFor(s, s.fullLabel(context))
-                        }
-                    },
-                )
+                if (!nowPlayingCovers) {
+                    MiniPlayer(
+                        player,
+                        playerActions,
+                        onOpen = { app.nowPlayingOpen = true },
+                        onAdd = {
+                            song?.let { s ->
+                                app.openDrawerFor(s, s.fullLabel(context))
+                            }
+                        },
+                    )
+                }
             }
 
             // Fullscreen now playing (slides up)
             AnimatedVisibility(
-                app.nowPlayingOpen && song != null,
+                visibleState = nowPlayingState,
                 enter = slideInVertically(tween(420)) { it },
                 exit = slideOutVertically(tween(320)) { it },
             ) {

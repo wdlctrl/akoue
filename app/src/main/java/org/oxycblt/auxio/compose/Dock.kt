@@ -24,7 +24,6 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -52,7 +51,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,9 +89,9 @@ private const val DIM_BRIGHTNESS = 0.01f
 private const val BROWSE_GRACE_MS = 8_000L
 
 /**
- * "Modo estante": landscape now-playing for a phone sitting on a stand. Controls on the left,
- * queue on the right. Built to be left on for hours: the screen stays on only while music plays,
- * dims after [DIM_AFTER_MS] without touches, asks for 60 Hz and redraws at most once a second.
+ * "Modo estante": landscape now-playing for a phone sitting on a stand. Controls on the left, queue
+ * on the right. Built to be left on for hours: the screen stays on only while music plays, dims
+ * after [DIM_AFTER_MS] without touches, asks for 60 Hz and redraws at most once a second.
  */
 @Composable
 fun DockPlayer(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
@@ -153,7 +151,12 @@ fun DockPlayer(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                 .alpha(if (dimmed) 0.55f else 1f),
         ) {
             DockControls(ui, actions, onClose, Modifier.weight(0.46f).fillMaxHeight())
-            Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 24.dp).background(Z.Zinc900))
+            Box(
+                Modifier.width(1.dp)
+                    .fillMaxHeight()
+                    .padding(vertical = 24.dp)
+                    .background(Z.Zinc900),
+            )
             DockQueue(ui, actions, lastTouch, Modifier.weight(0.54f).fillMaxHeight())
         }
 
@@ -184,13 +187,6 @@ private fun DockControls(
 ) {
     val song = ui.song ?: return
     val context = LocalContext.current
-
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
-    val duration = song.durationMs.coerceAtLeast(1)
-    // Whole seconds only: the bar and the clock change once a second, not ten times.
-    val seconds = ui.positionMs / 1000
-    val shown = if (dragging) dragValue else seconds * 1000f / duration
 
     Column(
         modifier.padding(start = 24.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
@@ -245,26 +241,8 @@ private fun DockControls(
         }
 
         Column {
-            Scrubber(
-                fraction = shown.coerceIn(0f, 1f),
-                dragging = dragging,
-                onDrag = {
-                    dragging = true
-                    dragValue = it
-                },
-                onRelease = {
-                    actions.seek((dragValue * duration).toLong())
-                    dragging = false
-                },
-            )
-            Row(Modifier.fillMaxWidth()) {
-                Text(
-                    formatTime(if (dragging) (dragValue * duration).toLong() else seconds * 1000),
-                    style = mono(11),
-                )
-                Box(Modifier.weight(1f))
-                Text(formatTime(song.durationMs), style = mono(11))
-            }
+            // Whole seconds only: the bar and the clock change once a second, not ten times.
+            SeekBar(ui.positionMs, song.durationMs, actions.seek, wholeSeconds = true)
         }
 
         Row(
@@ -303,7 +281,8 @@ private fun DockControls(
 @Composable
 private fun DockQueue(ui: PlayerUi, actions: PlayerActions, lastTouch: Long, modifier: Modifier) {
     val context = LocalContext.current
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (ui.index - 1).coerceAtLeast(0))
+    val listState =
+        rememberLazyListState(initialFirstVisibleItemIndex = (ui.index - 1).coerceAtLeast(0))
 
     // Follow the playing track, unless the user is in the middle of browsing the list.
     LaunchedEffect(ui.index) {

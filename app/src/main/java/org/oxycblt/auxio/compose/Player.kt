@@ -56,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +67,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -77,6 +80,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import kotlin.math.abs
@@ -93,7 +97,11 @@ import org.oxycblt.musikr.Song
 data class PlayerUi(
     val song: Song?,
     val isPlaying: Boolean,
-    val positionMs: Long,
+    /**
+     * Reads the current position. A function, not a value: it changes ten times a second, and only
+     * the composables (or draw calls) that call it should be redone, not every screen holding this.
+     */
+    val positionMs: () -> Long,
     val repeatMode: RepeatMode,
     val shuffled: Boolean,
     val queue: List<Song>,
@@ -117,7 +125,6 @@ class PlayerActions(
 fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: () -> Unit) {
     val song = ui.song ?: return
     val context = LocalContext.current
-    val progress = if (song.durationMs > 0) ui.positionMs.toFloat() / song.durationMs else 0f
     val open by rememberUpdatedState(onOpen)
 
     Column(
@@ -129,13 +136,14 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
             },
     ) {
         // Micro progress bar on the top edge
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Z.Zinc900)) {
-            Box(
-                Modifier.fillMaxWidth(progress.coerceIn(0f, 1f))
-                    .fillMaxHeight()
-                    .background(Z.White),
-            )
-        }
+        // Drawn from the position at draw time: the ticks redraw this line, nothing is recomposed.
+        Box(
+            Modifier.fillMaxWidth().height(2.dp).background(Z.Zinc900).drawBehind {
+                val fraction =
+                    if (song.durationMs > 0) ui.positionMs().toFloat() / song.durationMs else 0f
+                drawRect(Z.White, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height))
+            },
+        )
         Row(
             Modifier.fillMaxWidth()
                 .padding(start = 20.dp, end = 14.dp, top = 12.dp, bottom = 12.dp)
@@ -197,12 +205,6 @@ fun NowPlayingScreen(
     val context = LocalContext.current
     val albumName = song.album.label(context)
     val close by rememberUpdatedState(onClose)
-
-    // Scrubber keeps its own value while the finger is down.
-    var dragging by remember { mutableStateOf(false) }
-    var dragValue by remember { mutableFloatStateOf(0f) }
-    val duration = song.durationMs.coerceAtLeast(1)
-    val shown = if (dragging) dragValue else ui.positionMs.toFloat() / duration
 
     Column(
         Modifier.fillMaxSize()
@@ -354,26 +356,7 @@ fun NowPlayingScreen(
 
         Spacer(Modifier.height(20.dp))
 
-        Scrubber(
-            fraction = shown.coerceIn(0f, 1f),
-            dragging = dragging,
-            onDrag = {
-                dragging = true
-                dragValue = it
-            },
-            onRelease = {
-                actions.seek((dragValue * duration).toLong())
-                dragging = false
-            },
-        )
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-            Text(
-                formatTime(if (dragging) (dragValue * duration).toLong() else ui.positionMs),
-                style = mono(11),
-            )
-            Spacer(Modifier.weight(1f))
-            Text(formatTime(song.durationMs), style = mono(11))
-        }
+        SeekBar(ui.positionMs, song.durationMs, actions.seek, timeTopPadding = 2.dp)
 
         Row(
             Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -489,6 +472,52 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/**
+ * [Scrubber] with the elapsed and total time below it. It reads [positionMs] itself, so the
+ * position ticks recompose only this and not the screen around it. With [wholeSeconds] it
+ * recomposes once a second at most (the dock, left on for hours); otherwise on every tick, for a
+ * smooth bar.
+ */
+@Composable
+internal fun SeekBar(
+    positionMs: () -> Long,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    wholeSeconds: Boolean = false,
+    timeTopPadding: Dp = 0.dp,
+) {
+    // Scrubber keeps its own value while the finger is down.
+    var dragging by remember { mutableStateOf(false) }
+    var dragValue by remember { mutableFloatStateOf(0f) }
+    val duration = durationMs.coerceAtLeast(1)
+    val position by
+        remember(positionMs, wholeSeconds) {
+            derivedStateOf { if (wholeSeconds) positionMs() / 1000 * 1000 else positionMs() }
+        }
+    val shown = if (dragging) dragValue else position.toFloat() / duration
+
+    Scrubber(
+        fraction = shown.coerceIn(0f, 1f),
+        dragging = dragging,
+        onDrag = {
+            dragging = true
+            dragValue = it
+        },
+        onRelease = {
+            onSeek((dragValue * duration).toLong())
+            dragging = false
+        },
+    )
+    Row(Modifier.fillMaxWidth().padding(top = timeTopPadding)) {
+        Text(
+            formatTime(if (dragging) (dragValue * duration).toLong() else position),
+            style = mono(11),
+        )
+        Spacer(Modifier.weight(1f))
+        Text(formatTime(durationMs), style = mono(11))
     }
 }
 

@@ -65,11 +65,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -424,30 +426,51 @@ fun PlayCircle(onClick: () -> Unit) =
         background = Z.Zinc900,
     )
 
+/**
+ * The "playing" equalizer bars. Animated only while [active]: the animation redraws the screen
+ * every frame, so when paused the bars are drawn still instead of animating out of sight.
+ */
 @Composable
 fun EqBars(active: Boolean) {
-    val transition = rememberInfiniteTransition(label = "eq")
-    val phases = listOf(0, 200, 400)
     Row(
         Modifier.height(12.dp).alpha(if (active) 1f else 0.25f),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        phases.forEach { delay ->
-            val h by
-                transition.animateFloat(
-                    initialValue = 3f,
-                    targetValue = 12f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            tween(400, delayMillis = delay),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    label = "bar",
-                )
-            Box(Modifier.width(2.dp).height((if (active) h else 3f).dp).background(Z.Accent))
+        if (active) {
+            val transition = rememberInfiniteTransition(label = "eq")
+            listOf(0, 200, 400).forEach { delay ->
+                val h by
+                    transition.animateFloat(
+                        initialValue = 3f,
+                        targetValue = 12f,
+                        animationSpec =
+                            infiniteRepeatable(
+                                tween(400, delayMillis = delay),
+                                repeatMode = RepeatMode.Reverse,
+                            ),
+                        label = "bar",
+                    )
+                EqBar { h }
+            }
+        } else {
+            repeat(3) { EqBar { 3f } }
         }
     }
+}
+
+/** One bar; [height] is read in the layout phase, so animating it doesn't recompose. */
+@Composable
+private fun EqBar(height: () -> Float) {
+    Box(
+        Modifier.width(2.dp)
+            .layout { measurable, constraints ->
+                val px = height().dp.roundToPx()
+                val placeable = measurable.measure(Constraints.fixed(2.dp.roundToPx(), px))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            .background(Z.Accent),
+    )
 }
 
 /** "[texto]" console-style button. */
