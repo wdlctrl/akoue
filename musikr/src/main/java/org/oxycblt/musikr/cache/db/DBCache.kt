@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr.cache.db
 
 import android.content.Context
@@ -51,10 +51,14 @@ private constructor(
 
     private suspend fun loadMapping(): MutableMap<Uri, CachedFileData> =
         mapping
-            ?: readDao.selectAllSongs().associateByTo(mutableMapOf()) { it.uri }.also { mapping = it }
+            ?: readDao
+                .selectAllSongs()
+                .associateByTo(mutableMapOf()) { it.uri }
+                .also { mapping = it }
 
     override suspend fun read(file: File): CacheResult {
-        val dbSong = mappingLock.withLock { loadMapping()[file.uri] } ?: return CacheResult.Miss(file)
+        val dbSong =
+            mappingLock.withLock { loadMapping()[file.uri] } ?: return CacheResult.Miss(file)
         if (dbSong.modifiedMs != file.modifiedMs) {
             return CacheResult.Stale(file, dbSong.addedMs)
         }

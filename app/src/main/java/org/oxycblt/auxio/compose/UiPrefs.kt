@@ -96,7 +96,7 @@ enum class ThemeMode(@StringRes val label: Int) {
     fun isLight(context: Context) =
         isLight(
             context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-                Configuration.UI_MODE_NIGHT_YES
+                Configuration.UI_MODE_NIGHT_YES,
         )
 }
 
@@ -230,7 +230,7 @@ object UiPrefs {
         context.sendBroadcast(
             Intent(WidgetProvider.ACTION_WIDGET_UPDATE)
                 .setPackage(context.packageName)
-                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
         )
     }
 

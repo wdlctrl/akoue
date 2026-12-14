@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
             else SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         window.setBackgroundDrawable(
-            ColorDrawable((if (light) LightColors else DarkColors).bg.toArgb())
+            ColorDrawable((if (light) LightColors else DarkColors).bg.toArgb()),
         )
     }
 

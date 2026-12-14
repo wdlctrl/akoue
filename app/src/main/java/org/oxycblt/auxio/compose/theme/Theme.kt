@@ -217,7 +217,8 @@ object Z {
 
     /** Accent for active text and icons: lighter on black, darker on white (contrast AA). */
     val accentText: Color
-        @Composable @ReadOnlyComposable
+        @Composable
+        @ReadOnlyComposable
         get() = if (c.isLight) UiPrefs.accent.ink else UiPrefs.accent.light
 
     /** Text and icons on the accent fill: black reads on every accent. */

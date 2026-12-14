@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.auxio.music
 
 import android.content.Context
@@ -228,8 +228,7 @@ sealed interface IndexingState {
      * @param quiet True when a library from the cache is already on screen and this load only
      *   checks it against the file system, so the UI need not show progress.
      */
-    data class Indexing(val progress: IndexingProgress, val quiet: Boolean = false) :
-        IndexingState
+    data class Indexing(val progress: IndexingProgress, val quiet: Boolean = false) : IndexingState
 
     /**
      * Music loading has completed.

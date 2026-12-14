@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.auxio.util
 
 import android.content.ActivityNotFoundException
@@ -31,8 +31,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.ShareCompat
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
-import java.lang.IllegalArgumentException
-import java.lang.reflect.Field
 import org.oxycblt.auxio.R
 import org.oxycblt.musikr.MusicParent
 import org.oxycblt.musikr.Song

@@ -161,10 +161,7 @@ private fun DockPlayerContent(ui: PlayerUi, actions: PlayerActions, onClose: () 
         ) {
             DockControls(ui, actions, onClose, Modifier.weight(0.46f).fillMaxHeight())
             Box(
-                Modifier.width(1.dp)
-                    .fillMaxHeight()
-                    .padding(vertical = 24.dp)
-                    .background(Z.fill),
+                Modifier.width(1.dp).fillMaxHeight().padding(vertical = 24.dp).background(Z.fill),
             )
             DockQueue(ui, actions, lastTouch, Modifier.weight(0.54f).fillMaxHeight())
         }

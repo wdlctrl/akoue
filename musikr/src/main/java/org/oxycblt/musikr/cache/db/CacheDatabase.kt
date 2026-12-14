@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr.cache.db
 
 import android.content.Context
@@ -56,9 +56,9 @@ internal abstract class CacheDatabase : RoomDatabase() {
                 .build()
 
         /**
-         * v71 stores where each file lives (volume, path, size, file mime type) so the library
-         * can be rebuilt from the cache alone at startup. Existing rows keep their tags and get
-         * the new columns filled in on the next full index.
+         * v71 stores where each file lives (volume, path, size, file mime type) so the library can
+         * be rebuilt from the cache alone at startup. Existing rows keep their tags and get the new
+         * columns filled in on the next full index.
          */
         private val MIGRATION_70_71 =
             object : Migration(70, 71) {

@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr.cache
 
 import org.oxycblt.musikr.fs.File
@@ -47,8 +47,8 @@ interface Cache {
      * right away while the real index runs. The [CachedFile.file]s returned have no parent
      * directory.
      *
-     * @return the cached audio files, or null if the cache cannot describe the whole library on
-     *   its own (empty, or written before file locations were stored).
+     * @return the cached audio files, or null if the cache cannot describe the whole library on its
+     *   own (empty, or written before file locations were stored).
      */
     suspend fun readAll(): List<CachedFile>? = null
 }

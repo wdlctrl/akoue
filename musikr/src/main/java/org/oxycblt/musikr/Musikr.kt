@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr
 
 import android.content.Context
@@ -58,8 +58,8 @@ interface Musikr {
     suspend fun run(onProgress: suspend (IndexingProgress) -> Unit = {}): LibraryResult
 
     /**
-     * Build a library from the cache alone, without looking at the file system. It mirrors the
-     * last completed [run], so it is only a stand-in to show while a real [run] catches up.
+     * Build a library from the cache alone, without looking at the file system. It mirrors the last
+     * completed [run], so it is only a stand-in to show while a real [run] catches up.
      *
      * @return the cached library, or null if the cache cannot describe it on its own. Do not call
      *   [LibraryResult.cleanup] on it.

@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
- 
+
 package org.oxycblt.musikr.tag.interpret
 
 import android.icu.text.Transliterator
@@ -73,6 +73,7 @@ private val latinTransliterator =
 
 /** True if every character is ASCII or Latin-1/Latin Extended (up to U+024F): nothing to do. */
 private fun String.isLatin() = all { it.code < 0x250 }
+
 private val punctRegex by lazy { Regex("[\\p{Punct}+]") }
 
 // TODO: Consider how you want to handle whitespace and "gaps" in names.

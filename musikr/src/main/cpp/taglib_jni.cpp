@@ -442,7 +442,7 @@ Java_org_oxycblt_musikr_metadata_TagLibJNI_writePictureNative(JNIEnv *env,
                 jsize length = env->GetArrayLength(jdata);
                 jbyte *bytes = env->GetByteArrayElements(jdata, nullptr);
                 TagLib::ByteVector data {reinterpret_cast<const char *>(bytes),
-                        static_cast<unsigned int>(length)};
+                    static_cast<unsigned int>(length)};
                 env->ReleaseByteArrayElements(jdata, bytes, JNI_ABORT);
 
                 TagLib::VariantMap picture;
