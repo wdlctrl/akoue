@@ -31,6 +31,7 @@ import java.io.File
 import java.io.FileOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -157,6 +158,8 @@ constructor(
                         }
                         L.e(e, "No permission to write ${song.uri}")
                         context.getString(R.string.ak_a_err_no_write_permission)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         L.e(e, "Unable to write ${song.uri}")
                         e.message ?: context.getString(R.string.ak_a_err_write_failed)
@@ -193,8 +196,9 @@ constructor(
             song.path.name?.substringAfterLast('.', "")?.takeIf { it.isNotEmpty() }
                 ?: return context.getString(R.string.ak_a_err_no_extension)
         val dir = File(context.cacheDir, "tagedit").apply { mkdirs() }
-        val backup = File(dir, "backup.$ext")
-        val work = File(dir, "work.$ext")
+        // Unique names: two edits running at once must not overwrite each other's copies.
+        val backup = File.createTempFile("backup", ".$ext", dir)
+        val work = File.createTempFile("work", ".$ext", dir)
         try {
             val input =
                 context.contentResolver.openInputStream(song.uri)

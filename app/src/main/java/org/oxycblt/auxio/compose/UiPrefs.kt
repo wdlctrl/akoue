@@ -132,6 +132,7 @@ object UiPrefs {
     private const val KEY_SONG_SORT = "akoue_song_sort"
     private const val KEY_QUICK_PLAYLIST = "akoue_quick_playlist"
     private const val KEY_QUICK_PLAYLIST_PENDING = "akoue_quick_playlist_pending"
+    private const val KEY_QUICK_PLAYLIST_PREEXISTING = "akoue_quick_playlist_preexisting"
 
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
@@ -158,6 +159,10 @@ object UiPrefs {
 
     /** Name of a playlist just created, until it shows up in the library and gets its UID. */
     var quickPlaylistPending by mutableStateOf<String?>(null)
+        private set
+
+    /** UIDs of playlists that already had [quickPlaylistPending]'s name: never the new one. */
+    var quickPlaylistPreexisting: Set<String> = emptySet()
         private set
 
     /** Every tab, in display order, including hidden ones. */
@@ -190,21 +195,33 @@ object UiPrefs {
             } ?: SongSort.TITLE
         quickPlaylist = p.getString(KEY_QUICK_PLAYLIST, null)
         quickPlaylistPending = p.getString(KEY_QUICK_PLAYLIST_PENDING, null)
+        quickPlaylistPreexisting =
+            p.getStringSet(KEY_QUICK_PLAYLIST_PREEXISTING, null)?.toSet() ?: emptySet()
     }
 
     fun rememberQuickPlaylist(uid: String?) {
         quickPlaylist = uid
         quickPlaylistPending = null
+        quickPlaylistPreexisting = emptySet()
         prefs?.edit {
             putString(KEY_QUICK_PLAYLIST, uid)
             remove(KEY_QUICK_PLAYLIST_PENDING)
+            remove(KEY_QUICK_PLAYLIST_PREEXISTING)
         }
     }
 
-    /** A playlist named [name] is being created; it becomes the quick playlist once it exists. */
-    fun rememberCreatedPlaylist(name: String) {
+    /**
+     * A playlist named [name] is being created; it becomes the quick playlist once it exists.
+     * [preexisting] are the UIDs of playlists that already have that name, so they aren't taken for
+     * the new one.
+     */
+    fun rememberCreatedPlaylist(name: String, preexisting: Set<String>) {
         quickPlaylistPending = name
-        prefs?.edit { putString(KEY_QUICK_PLAYLIST_PENDING, name) }
+        quickPlaylistPreexisting = preexisting
+        prefs?.edit {
+            putString(KEY_QUICK_PLAYLIST_PENDING, name)
+            putStringSet(KEY_QUICK_PLAYLIST_PREEXISTING, preexisting)
+        }
     }
 
     fun chooseAccent(value: Accent) {

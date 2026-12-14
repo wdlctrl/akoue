@@ -23,6 +23,8 @@ import android.content.IntentSender
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.oxycblt.auxio.R
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
@@ -37,7 +39,13 @@ sealed interface DeleteResult {
 }
 
 object SongDeleter {
-    fun delete(context: Context, song: Song): DeleteResult {
+    /**
+     * Runs the deletion off the main thread: on SAF and older Androids it is blocking disk work.
+     */
+    suspend fun delete(context: Context, song: Song): DeleteResult =
+        withContext(Dispatchers.IO) { deleteBlocking(context, song) }
+
+    private fun deleteBlocking(context: Context, song: Song): DeleteResult {
         val resolver = context.contentResolver
         val uri = song.uri
         return try {

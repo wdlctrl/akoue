@@ -220,6 +220,7 @@ fun HomeScreen(
                 HomeTab.ALBUMS ->
                     SimpleList(
                         filtered.albums,
+                        key = { it.uid.toString() },
                         emptyText = emptyText(filtered.query, R.string.ak_c_no_match_album),
                     ) {
                         AlbumRow(
@@ -231,6 +232,7 @@ fun HomeScreen(
                 HomeTab.ARTISTS ->
                     SimpleList(
                         filtered.artists,
+                        key = { it.uid.toString() },
                         emptyText = emptyText(filtered.query, R.string.ak_c_no_match_artist),
                     ) {
                         ArtistRow(
@@ -242,6 +244,7 @@ fun HomeScreen(
                 HomeTab.GENRES ->
                     SimpleList(
                         filtered.genres,
+                        key = { it.uid.toString() },
                         emptyText = emptyText(filtered.query, R.string.ak_c_no_match_genre),
                     ) {
                         GenreRow(
@@ -253,6 +256,7 @@ fun HomeScreen(
                 HomeTab.PLAYLISTS ->
                     SimpleList(
                         filtered.playlists,
+                        key = { it.uid.toString() },
                         spacing = 10,
                         horizontal = 20,
                         emptyText =
@@ -269,6 +273,7 @@ fun HomeScreen(
                 HomeTab.FOLDERS ->
                     SimpleList(
                         filtered.folders,
+                        key = { it.key },
                         spacing = 8,
                         horizontal = 20,
                         emptyText = emptyText(filtered.query, R.string.ak_c_no_match_folder),
@@ -383,6 +388,8 @@ fun <T> SimpleList(
     spacing: Int = 2,
     horizontal: Int = 8,
     emptyText: String,
+    /** Stable identity per item, so rows keep their state when the list is filtered or resorted. */
+    key: (T) -> Any,
     row: @Composable (T) -> Unit,
 ) {
     if (items.isEmpty()) {
@@ -395,7 +402,7 @@ fun <T> SimpleList(
             PaddingValues(start = horizontal.dp, end = horizontal.dp, top = 4.dp, bottom = 72.dp),
         verticalArrangement = Arrangement.spacedBy(spacing.dp),
     ) {
-        items(items) { row(it) }
+        items(items, key = key) { row(it) }
     }
 }
 

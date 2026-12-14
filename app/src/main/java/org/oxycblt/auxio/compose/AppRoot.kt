@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
 import org.oxycblt.auxio.music.IndexingState
@@ -199,6 +201,7 @@ fun AppRoot() {
         music.refresh()
     }
     var pendingDelete by remember { mutableStateOf<Pair<Song, Boolean>?>(null) }
+    val deleteScope = rememberCoroutineScope()
     val deleteLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             result ->
@@ -209,14 +212,16 @@ fun AppRoot() {
                 onDeleted()
             } else {
                 // Android 10: consent granted, now the delete itself can go through.
-                when (val r = SongDeleter.delete(context, s)) {
-                    DeleteResult.Done -> onDeleted()
-                    is DeleteResult.Failed ->
-                        app.showToast(
-                            context.getString(R.string.ak_b_delete_failed_reason, r.reason),
-                        )
-                    is DeleteResult.NeedsConsent ->
-                        app.showToast(context.getString(R.string.ak_b_delete_failed))
+                deleteScope.launch {
+                    when (val r = SongDeleter.delete(context, s)) {
+                        DeleteResult.Done -> onDeleted()
+                        is DeleteResult.Failed ->
+                            app.showToast(
+                                context.getString(R.string.ak_b_delete_failed_reason, r.reason),
+                            )
+                        is DeleteResult.NeedsConsent ->
+                            app.showToast(context.getString(R.string.ak_b_delete_failed))
+                    }
                 }
             }
         }
@@ -226,7 +231,10 @@ fun AppRoot() {
     LaunchedEffect(snapshot.playlists, pendingQuick) {
         if (pendingQuick == null) return@LaunchedEffect
         snapshot.playlists
-            .lastOrNull { it.name.raw == pendingQuick }
+            .lastOrNull {
+                it.name.raw == pendingQuick &&
+                    it.uid.toString() !in UiPrefs.quickPlaylistPreexisting
+            }
             ?.let { UiPrefs.rememberQuickPlaylist(it.uid.toString()) }
     }
 
@@ -258,13 +266,15 @@ fun AppRoot() {
     }
 
     fun deleteSong(s: Song) {
-        when (val r = SongDeleter.delete(context, s)) {
-            DeleteResult.Done -> onDeleted()
-            is DeleteResult.Failed ->
-                app.showToast(context.getString(R.string.ak_b_delete_failed_reason, r.reason))
-            is DeleteResult.NeedsConsent -> {
-                pendingDelete = s to r.retry
-                deleteLauncher.launch(IntentSenderRequest.Builder(r.sender).build())
+        deleteScope.launch {
+            when (val r = SongDeleter.delete(context, s)) {
+                DeleteResult.Done -> onDeleted()
+                is DeleteResult.Failed ->
+                    app.showToast(context.getString(R.string.ak_b_delete_failed_reason, r.reason))
+                is DeleteResult.NeedsConsent -> {
+                    pendingDelete = s to r.retry
+                    deleteLauncher.launch(IntentSenderRequest.Builder(r.sender).build())
+                }
             }
         }
     }
@@ -516,7 +526,12 @@ fun AppRoot() {
                             app.exitBatch()
                         },
                         onCreate = { name ->
-                            UiPrefs.rememberCreatedPlaylist(name)
+                            UiPrefs.rememberCreatedPlaylist(
+                                name,
+                                snapshot.playlists
+                                    .filter { it.name.raw == name }
+                                    .mapTo(mutableSetOf()) { it.uid.toString() },
+                            )
                             music.createPlaylist(name, songs)
                             app.showToast(
                                 if (songs.isEmpty())

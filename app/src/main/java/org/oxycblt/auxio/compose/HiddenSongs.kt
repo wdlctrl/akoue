@@ -44,11 +44,18 @@ class HiddenSongs @Inject constructor(@ApplicationContext private val context: C
     private val _entries = MutableStateFlow(load())
     val entries: StateFlow<List<Entry>> = _entries
 
-    fun isHidden(song: Song, entries: List<Entry> = _entries.value): Boolean {
-        if (entries.isEmpty()) return false
-        val uid = song.uid.toString()
-        val path = song.path.resolve(context)
-        return entries.any { it.uid == uid || it.path == path }
+    fun isHidden(song: Song, entries: List<Entry> = _entries.value): Boolean =
+        matcher(entries)(song)
+
+    /**
+     * A check against [entries] that builds the UID and path sets once, for running over a whole
+     * library without scanning the list for every song.
+     */
+    fun matcher(entries: List<Entry> = _entries.value): (Song) -> Boolean {
+        if (entries.isEmpty()) return { false }
+        val uids = entries.mapTo(HashSet()) { it.uid }
+        val paths = entries.mapTo(HashSet()) { it.path }
+        return { song -> song.uid.toString() in uids || song.path.resolve(context) in paths }
     }
 
     fun hide(song: Song) {

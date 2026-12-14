@@ -46,6 +46,7 @@ import org.oxycblt.auxio.stats.PlayStats
 import org.oxycblt.musikr.Album
 import org.oxycblt.musikr.Artist
 import org.oxycblt.musikr.Genre
+import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
 import timber.log.Timber as L
@@ -65,6 +66,10 @@ data class LibrarySnapshot(
     val folders: List<Folder> = emptyList(),
     val genres: List<Genre> = emptyList(),
     val searchKeys: Map<Song, String> = emptyMap(),
+    /** What plain words in the filter match on albums, artists, playlists and genres. */
+    val nameKeys: Map<Music, String> = emptyMap(),
+    /** The same for folders, by [Folder.key]. */
+    val folderKeys: Map<String, String> = emptyMap(),
     /** What the console filter's operators look at, per song. */
     val facts: Map<Song, SongFacts> = emptyMap(),
     /** Songs removed from the library by the user (still on disk). */
@@ -185,8 +190,7 @@ constructor(
         rebuildJob =
             viewModelScope.launch(Dispatchers.Default) {
                 val hiddenList = hiddenSongs.entries.value
-                val hidden =
-                    library.songs.filterTo(HashSet()) { hiddenSongs.isHidden(it, hiddenList) }
+                val hidden = library.songs.filterTo(HashSet(), hiddenSongs.matcher(hiddenList))
                 val songs = listSettings.songSort.songs(library.songs.visible(hidden))
                 val albums =
                     listSettings.albumSort.albums(
@@ -236,6 +240,17 @@ constructor(
 
                 val facts = songs.associateWith { song -> factsOf(song, keys[song] ?: "") }
 
+                // Computed once here instead of on every keystroke in the filter.
+                val nameKeys = HashMap<Music, String>()
+                albums.forEach {
+                    nameKeys[it] =
+                        normalize(it.name.resolve(context) + " " + it.artists.resolveNames(context))
+                }
+                (artists + playlists + genres).forEach {
+                    nameKeys[it] = normalize(it.name.resolve(context))
+                }
+                val folderKeys = folders.associate { it.key to normalize(it.fullPath) }
+
                 ensureActive()
                 _snapshot.value =
                     LibrarySnapshot(
@@ -246,6 +261,8 @@ constructor(
                         folders,
                         genres,
                         keys,
+                        nameKeys,
+                        folderKeys,
                         hidden = hidden,
                         facts = facts,
                     )
@@ -301,18 +318,11 @@ constructor(
         return FilteredLibrary(
             query = rawQuery,
             songs = songs,
-            albums =
-                snap.albums.filter {
-                    matches(
-                        normalize(
-                            it.name.resolve(context) + " " + it.artists.resolveNames(context),
-                        ),
-                    )
-                },
-            artists = snap.artists.filter { matches(normalize(it.name.resolve(context))) },
-            playlists = snap.playlists.filter { matches(normalize(it.name.resolve(context))) },
-            folders = snap.folders.filter { matches(normalize(it.fullPath)) },
-            genres = snap.genres.filter { matches(normalize(it.name.resolve(context))) },
+            albums = snap.albums.filter { matches(snap.nameKeys[it].orEmpty()) },
+            artists = snap.artists.filter { matches(snap.nameKeys[it].orEmpty()) },
+            playlists = snap.playlists.filter { matches(snap.nameKeys[it].orEmpty()) },
+            folders = snap.folders.filter { matches(snap.folderKeys[it.key].orEmpty()) },
+            genres = snap.genres.filter { matches(snap.nameKeys[it].orEmpty()) },
         )
     }
 
