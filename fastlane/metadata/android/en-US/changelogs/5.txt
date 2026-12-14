@@ -1,0 +1,4 @@
+- Light theme: choose dark, light or follow the system in settings (the widget follows too)
+- The library opens from the last scan again instead of rescanning every time, and loads faster
+- New filter operator: last:>180d finds songs you haven't played in six months
+- Uses less battery when playing for hours with the screen off or in shelf mode

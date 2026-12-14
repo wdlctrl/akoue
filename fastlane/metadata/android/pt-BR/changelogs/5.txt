@@ -1,0 +1,4 @@
+- Tema claro: escolha escuro, claro ou seguir o sistema nos ajustes (o widget acompanha)
+- A biblioteca volta a abrir pela última leitura em vez de indexar tudo a cada abertura, e carrega mais rápido
+- Operador novo no filtro: last:>180d mostra as faixas que você não toca há seis meses
+- Gasta menos bateria tocando por horas com a tela apagada ou no modo estante
