@@ -52,6 +52,27 @@ data object SimpleNaming : Naming() {
 }
 
 private val collator: Collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+
+/**
+ * One "Any-Latin" transliterator per thread (they are costly to build and not documented as
+ * thread-safe), or null where the system has none.
+ */
+private val latinTransliterator =
+    object : ThreadLocal<Transliterator?>() {
+        // Not ThreadLocal.withInitial: that needs API 26, and the app runs from 24.
+        override fun initialValue(): Transliterator? =
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    Transliterator.getAvailableIDs().asSequence().contains("Any-Latin")
+            ) {
+                Transliterator.getInstance("Any-Latin;")
+            } else {
+                null
+            }
+    }
+
+/** True if every character is ASCII or Latin-1/Latin Extended (up to U+024F): nothing to do. */
+private fun String.isLatin() = all { it.code < 0x250 }
 private val punctRegex by lazy { Regex("[\\p{Punct}+]") }
 
 // TODO: Consider how you want to handle whitespace and "gaps" in names.
@@ -103,12 +124,11 @@ private data class IntelligentKnownName(override val raw: String, override val s
                     }
                 }
 
-        // Transliterate to latin if available
-        if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                Transliterator.getAvailableIDs().toList().contains("Any-Latin")
-        ) {
-            stripped = Transliterator.getInstance("Any-Latin;").transliterate(stripped)
+        // Transliterate to latin if available. Names already in the Latin script (nearly all of
+        // them) are left alone: building the transliterator per name made this the slowest part
+        // of loading the library (about 8 ms a song).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !stripped.isLatin()) {
+            latinTransliterator.get()?.let { stripped = it.transliterate(stripped) }
         }
 
         // To properly compare numeric components in names, we have to split them up into

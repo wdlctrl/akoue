@@ -168,8 +168,12 @@ private class MusikrImpl(
                     audio.coverId?.let { id ->
                         when (val result = storage.covers.obtain(id)) {
                             is CoverResult.Hit -> result.cover
-                            // A cover went missing: let the real index sort it out.
-                            is CoverResult.Miss -> return@withContext null
+                            // A cover went missing: show the song without it for now, the real
+                            // index that follows brings it back. Giving up on the whole cache
+                            // here made every start a full index whenever one cover was gone,
+                            // and one always is when two files share the same tags: the library
+                            // keeps one of them, and the cover cleanup deletes the other's.
+                            is CoverResult.Miss -> null
                         }
                     }
                 items.send(RawSong(file.file, audio.properties, audio.tags, cover, file.addedMs))

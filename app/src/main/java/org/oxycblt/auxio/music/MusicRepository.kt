@@ -413,7 +413,12 @@ constructor(
         val musikr = Musikr.new(context, config)
         // Cold start: show the library from the last index right away, then check it against
         // the file system without making the user wait on it.
-        val quiet = withCache && currentRevision != null && showCachedLibrary(musikr)
+        // A library already on screen (a file changed, a setting was touched) is checked the same
+        // quiet way; before, those reloads showed "indexing" as if starting from nothing.
+        val quiet =
+            withCache &&
+                currentRevision != null &&
+                (synchronized(this) { library != null } || showCachedLibrary(musikr))
         L.d("Running index... [quiet=$quiet]")
         val start = System.currentTimeMillis()
         val result = musikr.run { emitIndexingProgress(it, quiet) }
