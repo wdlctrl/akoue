@@ -43,6 +43,7 @@
     </plurals>
     <string name="ak_b_quick_curation">quick curation</string>
     <string name="ak_b_queue">queue</string>
+    <string name="ak_b_tags">tags</string>
     <string name="ak_b_save_to_playlist">+ save to playlist</string>
 
     <!-- Toasts -->

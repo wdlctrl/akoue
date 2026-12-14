@@ -38,6 +38,7 @@
     </plurals>
     <string name="ak_b_quick_curation">curadoria rápida</string>
     <string name="ak_b_queue">fila</string>
+    <string name="ak_b_tags">tags</string>
     <string name="ak_b_save_to_playlist">+ salvar em playlist</string>
 
     <string name="ak_b_imported_playlist_name">Importada</string>

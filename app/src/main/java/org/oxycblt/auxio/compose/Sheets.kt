@@ -470,7 +470,13 @@ fun RemoveFromPlaylistContent(
 // Batch curation floating bar
 
 @Composable
-fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQueue: () -> Unit) {
+fun BatchBar(
+    selected: List<Song>,
+    onCancel: () -> Unit,
+    onTags: () -> Unit,
+    onSave: () -> Unit,
+    onQueue: () -> Unit,
+) {
     val shape = RoundedCornerShape(16.dp)
     val n = selected.size
     Row(
@@ -497,6 +503,11 @@ fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQ
             stringResource(R.string.ak_b_queue),
             style = mono(12, if (n > 0) Z.soft else Z.faint),
             modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
+        )
+        Text(
+            stringResource(R.string.ak_b_tags),
+            style = mono(12, if (n > 0) Z.soft else Z.faint),
+            modifier = Modifier.clickable { if (n > 0) onTags() }.padding(8.dp),
         )
         Text(
             stringResource(R.string.ak_b_save_to_playlist),

@@ -111,7 +111,33 @@ constructor(
         song: Song,
         fields: Map<String, List<String>>,
         askConsent: Boolean = true,
-    ): Result = edit(listOf(song), askConsent) { TagWriter.write(it, fields) }
+    ): Result = write(listOf(song), fields, null, askConsent)
+
+    /** A change to the embedded cover. */
+    sealed interface Picture {
+        class Set(val jpeg: ByteArray) : Picture
+
+        data object Remove : Picture
+    }
+
+    /**
+     * Write the same [fields] and, when not null, [picture] to every song in [songs], with a single
+     * permission request. Files that fail are skipped; the result says how many.
+     */
+    suspend fun write(
+        songs: List<Song>,
+        fields: Map<String, List<String>>,
+        picture: Picture?,
+        askConsent: Boolean = true,
+    ): Result =
+        edit(songs, askConsent) { file ->
+            (if (fields.isNotEmpty()) TagWriter.write(file, fields) else null)
+                ?: when (picture) {
+                    null -> null
+                    is Picture.Set -> TagWriter.writePicture(file, picture.jpeg)
+                    Picture.Remove -> TagWriter.writePicture(file, null)
+                }
+        }
 
     /**
      * Embed [jpeg] as the front cover of every song in [songs] (an album), replacing the pictures

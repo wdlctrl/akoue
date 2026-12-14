@@ -424,11 +424,13 @@ fun AppRoot() {
                         }
                     }
 
-                    if (app.batchMode) {
+                    // The tag form has its own buttons where the bar would sit.
+                    if (app.batchMode && app.route !is Route.EditTags) {
                         Box(Modifier.align(Alignment.BottomCenter)) {
                             BatchBar(
                                 app.selected,
                                 onCancel = app::exitBatch,
+                                onTags = { app.push(Route.EditTags(app.selected.toList())) },
                                 onSave = {
                                     app.openDrawerFor(
                                         app.selected.toList(),
@@ -634,7 +636,7 @@ fun AppRoot() {
                             SongAction.Select -> app.startBatchWith(s)
                             SongAction.GoToAlbum -> app.push(Route.AlbumDetail(s.album))
                             is SongAction.GoToArtist -> app.push(Route.ArtistDetail(action.artist))
-                            SongAction.Edit -> app.push(Route.EditTags(s))
+                            SongAction.Edit -> app.push(Route.EditTags(listOf(s)))
                             SongAction.Hide -> {
                                 library.hide(s)
                                 val uid = s.uid.toString()
@@ -739,8 +741,9 @@ private fun RouteContent(
         }
         Route.Settings -> sourceContent()
         is Route.EditTags -> {
-            val s = snapshot.songs.firstOrNull { it.uid == route.song.uid } ?: route.song
-            TagEditScreen(s, onClose = { app.pop() })
+            // Picks up the library's current version of each song (it changes after a save).
+            val byUid = remember(snapshot.songs) { snapshot.songs.associateBy { it.uid } }
+            TagEditScreen(route.songs.map { byUid[it.uid] ?: it }, onClose = { app.pop() })
         }
     }
 }

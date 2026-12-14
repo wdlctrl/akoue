@@ -57,6 +57,22 @@
     <string name="ak_a_tags_saved">Tags salvas</string>
     <string name="ak_a_write_permission_denied">permissão de escrita negada</string>
     <string name="ak_a_write_not_allowed">o Android não liberou a escrita</string>
+    <string name="ak_a_write_to_files">gravar %1$d em %2$d arquivos</string>
+    <string name="ak_a_edit_hint_batch">vários valores: separe com ;   •   \"vários\" vazio mantém o valor de cada faixa</string>
+    <string name="ak_a_mixed">vários</string>
+    <string name="ak_a_field_cover">capa</string>
+    <string name="ak_a_cover_keep">manter</string>
+    <string name="ak_a_cover_pick">escolher imagem</string>
+    <string name="ak_a_cover_chosen">imagem escolhida</string>
+    <string name="ak_a_cover_remove">remover</string>
+    <plurals name="ak_a_tracks_updated">
+        <item quantity="one">%s faixa atualizada</item>
+        <item quantity="other">%s faixas atualizadas</item>
+    </plurals>
+    <plurals name="ak_a_batch_subtitle">
+        <item quantity="one">%s faixa • título e número da faixa ficam como estão</item>
+        <item quantity="other">%s faixas • título e número da faixa ficam como estão</item>
+    </plurals>
 
     <string name="ak_a_err_no_extension">arquivo sem extensão</string>
     <string name="ak_a_err_cant_read">não foi possível ler o arquivo</string>

@@ -61,6 +61,22 @@
     <string name="ak_a_tags_saved">Tags saved</string>
     <string name="ak_a_write_permission_denied">write permission denied</string>
     <string name="ak_a_write_not_allowed">Android did not allow writing</string>
+    <string name="ak_a_write_to_files">write %1$d to %2$d files</string>
+    <string name="ak_a_edit_hint_batch">multiple values: separate with ;   •   \"various\" left empty keeps each track\'s value</string>
+    <string name="ak_a_mixed">various</string>
+    <string name="ak_a_field_cover">cover</string>
+    <string name="ak_a_cover_keep">keep</string>
+    <string name="ak_a_cover_pick">pick image</string>
+    <string name="ak_a_cover_chosen">image picked</string>
+    <string name="ak_a_cover_remove">remove</string>
+    <plurals name="ak_a_tracks_updated">
+        <item quantity="one">%s track updated</item>
+        <item quantity="other">%s tracks updated</item>
+    </plurals>
+    <plurals name="ak_a_batch_subtitle">
+        <item quantity="one">%s track • title and track number stay as they are</item>
+        <item quantity="other">%s tracks • title and track number stay as they are</item>
+    </plurals>
 
     <!-- Tag writing errors -->
     <string name="ak_a_err_no_extension">file has no extension</string>

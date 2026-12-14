@@ -45,7 +45,7 @@ sealed interface Route {
 
     data object Settings : Route
 
-    data class EditTags(val song: Song) : Route
+    data class EditTags(val songs: List<Song>) : Route
 }
 
 /** What the playlist drawer is currently acting on. */
