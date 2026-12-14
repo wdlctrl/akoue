@@ -13,6 +13,9 @@
     <string name="ak_d_cover_as_is_hint">the image from the file, unconverted. May take a lot of space.</string>
     <string name="ak_d_appearance">APPEARANCE</string>
     <string name="ak_d_accent_color">accent color</string>
+    <string name="ak_d_theme">theme</string>
+    <string name="ak_d_shelf_dark">shelf mode always dark</string>
+    <string name="ak_d_theme_shelf_hint">saves battery and doesn\'t light up the room at night.</string>
     <string name="ak_d_cover_shape">cover shape</string>
     <string name="ak_d_library_tabs">LIBRARY TABS</string>
     <string name="ak_d_library_tabs_hint">check the tabs shown on the home screen and use the arrows to change their order.</string>

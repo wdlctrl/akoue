@@ -81,7 +81,7 @@ fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable (
     AnimatedVisibility(visible, enter = fadeIn(tween(250)), exit = fadeOut(tween(200))) {
         Box(
             Modifier.fillMaxSize()
-                .background(Z.Scrim)
+                .background(Z.scrim)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -100,8 +100,8 @@ fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable (
             Column(
                 Modifier.fillMaxWidth()
                     .heightIn(max = maxSheet)
-                    .background(Z.Sheet, shape)
-                    .border(1.dp, Z.SheetBorder, shape)
+                    .background(Z.sheet, shape)
+                    .border(1.dp, Z.sheetBorder, shape)
                     // swallow clicks so they don't hit the backdrop
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -115,7 +115,7 @@ fun BottomDrawer(visible: Boolean, onDismiss: () -> Unit, content: @Composable (
                     Modifier.align(Alignment.CenterHorizontally)
                         .padding(bottom = 16.dp)
                         .size(width = 40.dp, height = 4.dp)
-                        .background(Z.Zinc700, RoundedCornerShape(2.dp)),
+                        .background(Z.borderStrong, RoundedCornerShape(2.dp)),
                 )
                 content()
             }
@@ -147,14 +147,14 @@ fun PlaylistDrawerContent(
                     if (target is DrawerTarget.NewOnly) R.string.ak_b_new_playlist
                     else R.string.ak_b_add_to_playlist,
                 ),
-                style = sans(14, Z.White, FontWeight.Medium),
+                style = sans(14, Z.fg, FontWeight.Medium),
             )
             Text(
                 when (target) {
                     is DrawerTarget.Songs -> target.subtitle
                     DrawerTarget.NewOnly -> stringResource(R.string.ak_b_create_empty_playlist)
                 },
-                style = mono(12, Z.Zinc400),
+                style = mono(12, Z.secondary),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
@@ -162,7 +162,7 @@ fun PlaylistDrawerContent(
         }
         Text(
             stringResource(R.string.ak_b_close),
-            style = mono(12, Z.Zinc500),
+            style = mono(12, Z.muted),
             modifier = Modifier.clickable(onClick = onClose).padding(4.dp),
         )
     }
@@ -174,14 +174,14 @@ fun PlaylistDrawerContent(
         val shape = RoundedCornerShape(12.dp)
         Box(
             Modifier.weight(1f)
-                .background(Z.Zinc950, shape)
-                .border(1.dp, Z.Zinc800, shape)
+                .background(Z.well, shape)
+                .border(1.dp, Z.border, shape)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
         ) {
             if (name.isEmpty()) {
                 Text(
                     stringResource(R.string.ak_b_new_playlist_hint),
-                    style = mono(12, Z.Zinc600),
+                    style = mono(12, Z.faint),
                     maxLines = 1,
                 )
             }
@@ -189,8 +189,8 @@ fun PlaylistDrawerContent(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                textStyle = mono(12, Z.White),
-                cursorBrush = SolidColor(Z.AccentLight),
+                textStyle = mono(12, Z.fg),
+                cursorBrush = SolidColor(Z.accentText),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions =
                     KeyboardActions(onDone = { if (name.isNotBlank()) onCreate(name.trim()) }),
@@ -200,9 +200,9 @@ fun PlaylistDrawerContent(
         Spacer(Modifier.width(8.dp))
         Text(
             stringResource(R.string.ak_b_create),
-            style = mono(12, Z.Bg, FontWeight.Medium),
+            style = mono(12, Z.onFg, FontWeight.Medium),
             modifier =
-                Modifier.background(Z.White, shape)
+                Modifier.background(Z.fg, shape)
                     .clickable { if (name.isNotBlank()) onCreate(name.trim()) }
                     .padding(horizontal = 14.dp, vertical = 11.dp),
         )
@@ -215,8 +215,8 @@ fun PlaylistDrawerContent(
                 val shape = RoundedCornerShape(12.dp)
                 Row(
                     Modifier.fillMaxWidth()
-                        .background(Z.Zinc900.copy(alpha = 0.7f), shape)
-                        .border(1.dp, Z.Zinc800.copy(alpha = 0.8f), shape)
+                        .background(Z.fill.copy(alpha = 0.7f), shape)
+                        .border(1.dp, Z.border.copy(alpha = 0.8f), shape)
                         .clickable { onAssign(pl) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -224,18 +224,18 @@ fun PlaylistDrawerContent(
                     Column(Modifier.weight(1f)) {
                         Text(
                             pl.label(context),
-                            style = sans(14, Z.White),
+                            style = sans(14, Z.fg),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             plural(R.plurals.ak_tracks, pl.songs.size),
-                            style = mono(11, Z.Zinc500),
+                            style = mono(11, Z.muted),
                         )
                     }
                     Text(
                         stringResource(if (already) R.string.ak_b_saved else R.string.ak_b_add),
-                        style = mono(12, if (already) Z.AccentLight else Z.Zinc400),
+                        style = mono(12, if (already) Z.accentText else Z.secondary),
                     )
                 }
             }
@@ -281,13 +281,13 @@ fun PlaylistMenuContent(
 
     Text(
         playlist.label(context),
-        style = sans(18, Z.White, FontWeight.Light),
+        style = sans(18, Z.fg, FontWeight.Light),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
     Text(
         "${plural(R.plurals.ak_tracks, playlist.songs.size)} • ${formatTime(playlist.durationMs)}",
-        style = mono(11, Z.Zinc500),
+        style = mono(11, Z.muted),
         modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
     )
 
@@ -314,7 +314,7 @@ fun PlaylistMenuContent(
                 MenuItem(stringResource(R.string.ak_b_replace_with_m3u)) {
                     onAction(PlaylistAction.ImportInto)
                 }
-                MenuItem(stringResource(R.string.ak_b_delete), color = Z.DangerText) {
+                MenuItem(stringResource(R.string.ak_b_delete), color = Z.dangerText) {
                     mode = "delete"
                 }
             }
@@ -324,12 +324,12 @@ fun PlaylistMenuContent(
                 value = name,
                 onValueChange = { name = it },
                 singleLine = true,
-                textStyle = mono(13, Z.White),
-                cursorBrush = SolidColor(Z.AccentLight),
+                textStyle = mono(13, Z.fg),
+                cursorBrush = SolidColor(Z.accentText),
                 modifier =
                     Modifier.fillMaxWidth()
-                        .background(Z.Zinc950, shape)
-                        .border(1.dp, Z.Accent, shape)
+                        .background(Z.well, shape)
+                        .border(1.dp, Z.accent, shape)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
             )
             ConfirmRow(
@@ -353,7 +353,7 @@ fun PlaylistMenuContent(
         "delete" -> {
             Text(
                 stringResource(R.string.ak_b_delete_playlist_confirm, playlist.label(context)),
-                style = sans(14, Z.Zinc300),
+                style = sans(14, Z.body),
             )
             ConfirmRow(
                 stringResource(R.string.ak_b_delete),
@@ -367,7 +367,7 @@ fun PlaylistMenuContent(
 }
 
 @Composable
-fun MenuItem(text: String, color: Color = Z.Zinc100, onClick: () -> Unit) {
+fun MenuItem(text: String, color: Color = Z.text, onClick: () -> Unit) {
     Text(
         text,
         style = sans(15, color),
@@ -385,7 +385,7 @@ fun ToggleLine(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CheckBox(checked)
-        Text(text, style = sans(14, Z.Zinc200), modifier = Modifier.padding(start = 12.dp))
+        Text(text, style = sans(14, Z.soft), modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -404,18 +404,18 @@ fun ConfirmRow(
     ) {
         Text(
             stringResource(R.string.ak_b_cancel),
-            style = mono(12, Z.Zinc400),
+            style = mono(12, Z.secondary),
             modifier = Modifier.clickable(onClick = onCancel).padding(12.dp),
         )
         Text(
             label,
-            style = mono(12, if (danger) Z.White else Z.Bg, FontWeight.Medium),
+            style = mono(12, if (danger) Z.onDanger else Z.onAccent, FontWeight.Medium),
             modifier =
                 Modifier.background(
                         when {
-                            !enabled -> Z.Zinc700
-                            danger -> Z.Danger
-                            else -> Z.Accent
+                            !enabled -> Z.borderStrong
+                            danger -> Z.danger
+                            else -> Z.accent
                         },
                         RoundedCornerShape(12.dp),
                     )
@@ -438,11 +438,11 @@ fun RemoveFromPlaylistContent(
     val occurrences = playlist.songs.count { it == song }
     Text(
         stringResource(R.string.ak_b_remove_from_playlist),
-        style = sans(14, Z.White, FontWeight.Medium),
+        style = sans(14, Z.fg, FontWeight.Medium),
     )
     Text(
         song.fullLabel(context),
-        style = mono(12, Z.Zinc400),
+        style = mono(12, Z.secondary),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 2.dp, bottom = 14.dp),
@@ -457,7 +457,7 @@ fun RemoveFromPlaylistContent(
         } else {
             stringResource(R.string.ak_b_remove_from_confirm, playlist.label(context))
         },
-        style = sans(14, Z.Zinc300),
+        style = sans(14, Z.body),
     )
     ConfirmRow(
         stringResource(R.string.ak_b_remove),
@@ -476,34 +476,34 @@ fun BatchBar(selected: List<Song>, onCancel: () -> Unit, onSave: () -> Unit, onQ
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             .fillMaxWidth()
-            .background(Z.Zinc900, shape)
-            .border(1.dp, Z.Zinc700, shape)
+            .background(Z.fill, shape)
+            .border(1.dp, Z.borderStrong, shape)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 plural(R.plurals.ak_b_tracks_selected, n),
-                style = sans(12, Z.White, FontWeight.Medium),
+                style = sans(12, Z.fg, FontWeight.Medium),
             )
-            Text(stringResource(R.string.ak_b_quick_curation), style = mono(11, Z.Zinc400))
+            Text(stringResource(R.string.ak_b_quick_curation), style = mono(11, Z.secondary))
         }
         Text(
             stringResource(R.string.ak_b_cancel),
-            style = mono(12, Z.Zinc400),
+            style = mono(12, Z.secondary),
             modifier = Modifier.clickable(onClick = onCancel).padding(8.dp),
         )
         Text(
             stringResource(R.string.ak_b_queue),
-            style = mono(12, if (n > 0) Z.Zinc200 else Z.Zinc600),
+            style = mono(12, if (n > 0) Z.soft else Z.faint),
             modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
         )
         Text(
             stringResource(R.string.ak_b_save_to_playlist),
-            style = sans(12, Z.Bg, FontWeight.Medium),
+            style = sans(12, Z.onAccent, FontWeight.Medium),
             modifier =
                 Modifier.background(
-                        if (n > 0) Z.Accent else Z.Accent.copy(alpha = 0.4f),
+                        if (n > 0) Z.accent else Z.accent.copy(alpha = 0.4f),
                         RoundedCornerShape(12.dp),
                     )
                     .clickable { if (n > 0) onSave() }
@@ -538,8 +538,8 @@ fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
         val shape = RoundedCornerShape(50)
         Row(
             Modifier.padding(horizontal = 16.dp)
-                .background(Z.Zinc900.copy(alpha = 0.95f), shape)
-                .border(1.dp, Z.Zinc700, shape)
+                .background(Z.fill.copy(alpha = 0.95f), shape)
+                .border(1.dp, Z.borderStrong, shape)
                 .padding(
                     start = 16.dp,
                     end = if (shown?.action != null) 6.dp else 16.dp,
@@ -548,10 +548,10 @@ fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(8.dp).background(Z.AccentLight, RoundedCornerShape(50)))
+            Box(Modifier.size(8.dp).background(Z.accentText, RoundedCornerShape(50)))
             Text(
                 shown?.message ?: "",
-                style = mono(12, Z.White),
+                style = mono(12, Z.fg),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp).weight(1f, fill = false),
@@ -561,7 +561,7 @@ fun ToastHost(toast: Toast?, modifier: Modifier = Modifier) {
             if (action != null && onAction != null) {
                 Text(
                     "[$action]",
-                    style = mono(12, Z.AccentLight, FontWeight.Medium),
+                    style = mono(12, Z.accentText, FontWeight.Medium),
                     modifier =
                         Modifier.padding(start = 6.dp)
                             .clip(RoundedCornerShape(50))

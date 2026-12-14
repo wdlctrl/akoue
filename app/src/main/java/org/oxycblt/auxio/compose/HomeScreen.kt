@@ -134,7 +134,7 @@ fun HomeScreen(
             Box(
                 Modifier.size(6.dp)
                     .background(
-                        if (indexingLabel == null) Z.Accent else Z.Amber,
+                        if (indexingLabel == null) Z.accent else Z.warn,
                         RoundedCornerShape(50),
                     ),
             )
@@ -148,7 +148,7 @@ fun HomeScreen(
                 onClick = { app.push(Route.Settings) },
                 size = 32,
                 iconSize = 18,
-                tint = Z.Zinc500,
+                tint = Z.muted,
             )
         }
 
@@ -161,14 +161,14 @@ fun HomeScreen(
 
         // Sub-bar: context counter + batch toggle
         Column(Modifier.padding(horizontal = 20.dp)) {
-            HorizontalDivider(color = Z.Zinc900, thickness = 1.dp)
+            HorizontalDivider(color = Z.fill, thickness = 1.dp)
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp).height(26.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     counterFor(tabs[page], snapshot, filtered),
-                    style = mono(11, Z.Zinc500).copy(letterSpacing = 0.8.sp),
+                    style = mono(11, Z.muted).copy(letterSpacing = 0.8.sp),
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                 )
@@ -197,9 +197,9 @@ fun HomeScreen(
                         Spacer(Modifier.size(6.dp))
                         Text(
                             stringResource(R.string.ak_c_new_playlist),
-                            style = mono(11, Z.Bg, FontWeight.Medium),
+                            style = mono(11, Z.onFg, FontWeight.Medium),
                             modifier =
-                                Modifier.background(Z.White, RoundedCornerShape(8.dp))
+                                Modifier.background(Z.fg, RoundedCornerShape(8.dp))
                                     .clickable(onClick = actions.createPlaylist)
                                     .padding(horizontal = 12.dp, vertical = 5.dp),
                         )
@@ -372,7 +372,7 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
                     app.openDrawerFor(song, song.fullLabel(context))
                 },
             )
-            HorizontalDivider(color = Z.Zinc900.copy(alpha = 0.6f), thickness = 1.dp)
+            HorizontalDivider(color = Z.fill.copy(alpha = 0.6f), thickness = 1.dp)
         }
     }
 }
@@ -404,7 +404,7 @@ fun EmptyState(text: String) {
     Box(Modifier.fillMaxSize().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
         Text(
             text,
-            style = mono(13, Z.Zinc500),
+            style = mono(13, Z.muted),
             textAlign = TextAlign.Center,
         )
     }
@@ -443,21 +443,21 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
         Row(
             Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
                 .fillMaxWidth()
-                .background(Z.Field, shape)
-                .border(1.dp, if (focused) Z.Zinc500 else Z.Zinc800.copy(alpha = 0.9f), shape)
+                .background(Z.field, shape)
+                .border(1.dp, if (focused) Z.muted else Z.border.copy(alpha = 0.9f), shape)
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 ">",
-                style = mono(14, Z.AccentLight, FontWeight.Medium),
+                style = mono(14, Z.accentText, FontWeight.Medium),
                 modifier = Modifier.padding(end = 8.dp),
             )
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
                         stringResource(R.string.ak_c_filter_hint, formatCount(total)),
-                        style = mono(14, Z.Zinc600),
+                        style = mono(14, Z.faint),
                         maxLines = 1,
                     )
                 }
@@ -468,8 +468,8 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
                         if (it.text != query) onQuery(it.text)
                     },
                     singleLine = true,
-                    textStyle = mono(14, Z.White),
-                    cursorBrush = SolidColor(Z.AccentLight),
+                    textStyle = mono(14, Z.fg),
+                    cursorBrush = SolidColor(Z.accentText),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                 )
@@ -477,7 +477,7 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
             if (query.isNotEmpty()) {
                 Text(
                     "[ESC]",
-                    style = mono(11, Z.Zinc500),
+                    style = mono(11, Z.muted),
                     modifier =
                         Modifier.padding(start = 6.dp).clickable {
                             onQuery("")
@@ -495,10 +495,10 @@ private fun FilterChip(label: String, active: Boolean = false, onClick: () -> Un
     val shape = RoundedCornerShape(8.dp)
     Text(
         label,
-        style = mono(12, if (active) Z.AccentLight else Z.Zinc300),
+        style = mono(12, if (active) Z.accentText else Z.body),
         modifier =
-            Modifier.background(Z.Field, shape)
-                .border(1.dp, if (active) Z.AccentLight else Z.Zinc800, shape)
+            Modifier.background(Z.field, shape)
+                .border(1.dp, if (active) Z.accentText else Z.border, shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 6.dp),
     )
@@ -527,17 +527,17 @@ private fun FilterHelp() {
     Column(
         Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)
             .fillMaxWidth()
-            .background(Z.Field, shape)
-            .border(1.dp, Z.Zinc800, shape)
+            .background(Z.field, shape)
+            .border(1.dp, Z.border, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         lines.forEach { (example, description) ->
             Row {
-                Text(example, style = mono(12, Z.AccentLight), modifier = Modifier.weight(1f))
+                Text(example, style = mono(12, Z.accentText), modifier = Modifier.weight(1f))
                 Text(
                     stringResource(description),
-                    style = mono(12, Z.Zinc500),
+                    style = mono(12, Z.muted),
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                 )
             }
@@ -611,7 +611,7 @@ private fun PanoramaHeader(
                     lineHeight = 53.sp,
                     maxLines = 1,
                     softWrap = false,
-                    color = lerp(Z.White, Z.Zinc700, distance),
+                    color = lerp(Z.fg, Z.borderStrong, distance),
                     modifier =
                         Modifier.onSizeChanged { widths[i] = it.width }
                             .padding(end = 28.dp)

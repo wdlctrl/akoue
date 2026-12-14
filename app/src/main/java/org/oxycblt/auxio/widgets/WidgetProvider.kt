@@ -189,11 +189,41 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     // --- LAYOUTS ---
-    // akoue look: black card, Inter + JetBrains Mono, white round play button like the mini
-    // player, shuffle/repeat lit in the accent chosen in the app.
+    // akoue look: black card (near-white on the light theme), Inter + JetBrains Mono, round play
+    // button like the mini player, shuffle/repeat lit in the accent chosen in the app.
 
-    private fun newDefaultLayout(context: Context) =
-        newRemoteViews(context, R.layout.ak_widget_default)
+    private fun newDefaultLayout(context: Context): RemoteViews {
+        UiPrefs.init(context)
+        val views = newRemoteViews(context, R.layout.ak_widget_default)
+        if (isLight(context)) {
+            views.setBackgroundResource(android.R.id.background, R.drawable.ak_widget_bg_light)
+            views.setTextColor(R.id.widget_logo, LIGHT_TEXT)
+        }
+        return views
+    }
+
+    /** Follows the app's theme setting (see ThemeMode). */
+    private fun isLight(context: Context) = UiPrefs.theme.isLight(context)
+
+    /** Accent for lit icons: the darker ink on the light card, so it reads on white. */
+    private fun accentOn(context: Context) =
+        (if (isLight(context)) UiPrefs.accent.ink else UiPrefs.accent.main).toArgb()
+
+    /**
+     * The layouts are drawn dark; on the light theme, swap the card, text and button colors. The
+     * "now playing" label and the off icons are zinc 500, readable on both.
+     */
+    private fun RemoteViews.applyTheme(context: Context): RemoteViews {
+        if (!isLight(context)) return this
+        setBackgroundResource(android.R.id.background, R.drawable.ak_widget_bg_light)
+        setTextColor(R.id.widget_song, LIGHT_TEXT)
+        setTextColor(R.id.widget_artist, LIGHT_SECONDARY)
+        setBackgroundResource(R.id.widget_play_pause, R.drawable.ak_widget_play_bg_light)
+        setInt(R.id.widget_play_pause, "setColorFilter", LIGHT_ON_PLAY)
+        setInt(R.id.widget_skip_prev, "setColorFilter", LIGHT_ICON)
+        setInt(R.id.widget_skip_next, "setColorFilter", LIGHT_ICON)
+        return this
+    }
 
     /** One row: title, artist and play/next (plus prev when it's wide). */
     private fun newBarLayout(
@@ -203,6 +233,7 @@ class WidgetProvider : AppWidgetProvider() {
         wide: Boolean,
     ) =
         newRemoteViews(context, R.layout.ak_widget_bar, pendingIntents.main)
+            .applyTheme(context)
             .setupText(context, state)
             .setupTimelineControls(pendingIntents, state)
             .showIf(R.id.widget_skip_prev, wide)
@@ -215,6 +246,7 @@ class WidgetProvider : AppWidgetProvider() {
         wide: Boolean,
     ) =
         newRemoteViews(context, R.layout.ak_widget_strip, pendingIntents.main)
+            .applyTheme(context)
             .setupCover(context, state.takeIf { wide })
             .setupText(context, state)
             .setupTimelineControls(pendingIntents, state)
@@ -234,10 +266,11 @@ class WidgetProvider : AppWidgetProvider() {
         wide: Boolean,
     ) =
         newRemoteViews(context, R.layout.ak_widget_card, pendingIntents.main)
+            .applyTheme(context)
             .setupCover(context, state)
             .setupText(context, state)
-            .setupDot()
-            .setupControls(pendingIntents, state, wide)
+            .setupDot(context)
+            .setupControls(context, pendingIntents, state, wide)
 
     /** Big cover on top, text and controls underneath. */
     private fun newPosterLayout(
@@ -247,10 +280,11 @@ class WidgetProvider : AppWidgetProvider() {
         wide: Boolean,
     ) =
         newRemoteViews(context, R.layout.ak_widget_poster, pendingIntents.main)
+            .applyTheme(context)
             .setupCover(context, state)
             .setupText(context, state)
-            .setupDot()
-            .setupControls(pendingIntents, state, wide)
+            .setupDot(context)
+            .setupControls(context, pendingIntents, state, wide)
 
     private fun RemoteViews.setupCover(
         context: Context,
@@ -282,8 +316,8 @@ class WidgetProvider : AppWidgetProvider() {
         return this
     }
 
-    private fun RemoteViews.setupDot(): RemoteViews {
-        setInt(R.id.widget_dot, "setColorFilter", UiPrefs.accent.main.toArgb())
+    private fun RemoteViews.setupDot(context: Context): RemoteViews {
+        setInt(R.id.widget_dot, "setColorFilter", accentOn(context))
         return this
     }
 
@@ -304,6 +338,7 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     private fun RemoteViews.setupControls(
+        context: Context,
         pendingIntents: WidgetPendingIntents,
         state: WidgetComponent.PlaybackState,
         wide: Boolean,
@@ -314,7 +349,7 @@ class WidgetProvider : AppWidgetProvider() {
             setViewVisibility(R.id.widget_repeat, View.GONE)
             return this
         }
-        val on = UiPrefs.accent.main.toArgb()
+        val on = accentOn(context)
         val off = OFF_COLOR
         setOnClickPendingIntent(R.id.widget_shuffle, pendingIntents.shuffle)
         setInt(R.id.widget_shuffle, "setColorFilter", if (state.isShuffled) on else off)
@@ -342,5 +377,11 @@ class WidgetProvider : AppWidgetProvider() {
 
         /** Zinc 500, for shuffle/repeat when off. */
         private const val OFF_COLOR = 0xFF71717A.toInt()
+
+        // Light theme: zinc 900 title, zinc 600 artist, zinc 800 prev/next, white play icon.
+        private const val LIGHT_TEXT = 0xFF18181B.toInt()
+        private const val LIGHT_SECONDARY = 0xFF52525B.toInt()
+        private const val LIGHT_ICON = 0xFF27272A.toInt()
+        private const val LIGHT_ON_PLAY = 0xFFFFFFFF.toInt()
     }
 }

@@ -129,7 +129,7 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
 
     Column(
         Modifier.fillMaxWidth()
-            .background(Z.Bar.copy(alpha = 0.95f))
+            .background(Z.bar.copy(alpha = 0.95f))
             .clickable(onClick = onOpen)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, drag -> if (drag < -12) open() }
@@ -137,11 +137,15 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
     ) {
         // Micro progress bar on the top edge
         // Drawn from the position at draw time: the ticks redraw this line, nothing is recomposed.
+        val progressColor = Z.fg
         Box(
-            Modifier.fillMaxWidth().height(2.dp).background(Z.Zinc900).drawBehind {
+            Modifier.fillMaxWidth().height(2.dp).background(Z.fill).drawBehind {
                 val fraction =
                     if (song.durationMs > 0) ui.positionMs().toFloat() / song.durationMs else 0f
-                drawRect(Z.White, size = Size(size.width * fraction.coerceIn(0f, 1f), size.height))
+                drawRect(
+                    progressColor,
+                    size = Size(size.width * fraction.coerceIn(0f, 1f), size.height),
+                )
             },
         )
         Row(
@@ -155,7 +159,7 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
                     EqBars(ui.isPlaying)
                     Text(
                         song.label(context),
-                        style = sans(14, Z.White, FontWeight.Medium),
+                        style = sans(14, Z.fg, FontWeight.Medium),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 8.dp),
@@ -163,21 +167,21 @@ fun MiniPlayer(ui: PlayerUi, actions: PlayerActions, onOpen: () -> Unit, onAdd: 
                 }
                 Text(
                     "${song.artistLabel(context)} • ${song.techShort()}",
-                    style = mono(12, Z.Zinc400),
+                    style = mono(12, Z.secondary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            IconBtn(Icons.Plus, onClick = onAdd, size = 40, iconSize = 20, tint = Z.Zinc400)
+            IconBtn(Icons.Plus, onClick = onAdd, size = 40, iconSize = 20, tint = Z.secondary)
             Spacer(Modifier.width(4.dp))
             IconBtn(
                 if (ui.isPlaying) Icons.Pause else Icons.Play,
                 onClick = actions.toggle,
                 size = 40,
                 iconSize = 16,
-                tint = Z.Bg,
-                background = Z.White,
+                tint = Z.onFg,
+                background = Z.fg,
             )
         }
     }
@@ -208,7 +212,7 @@ fun NowPlayingScreen(
 
     Column(
         Modifier.fillMaxSize()
-            .background(Z.Bg)
+            .background(Z.bg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 24.dp)
@@ -221,20 +225,20 @@ fun NowPlayingScreen(
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.ChevronDown, null, tint = Z.Zinc400, modifier = Modifier.size(20.dp))
+                Icon(Icons.ChevronDown, null, tint = Z.secondary, modifier = Modifier.size(20.dp))
                 Text(
                     stringResource(R.string.ak_c_back),
-                    style = mono(12, Z.Zinc400),
+                    style = mono(12, Z.secondary),
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
             Spacer(Modifier.weight(1f))
             Text(
                 song.techBadge(),
-                style = mono(11, Z.AccentLight),
+                style = mono(11, Z.accentText),
                 modifier =
-                    Modifier.background(Z.Zinc900, RoundedCornerShape(4.dp))
-                        .border(1.dp, Z.Zinc800, RoundedCornerShape(4.dp))
+                    Modifier.background(Z.fill, RoundedCornerShape(4.dp))
+                        .border(1.dp, Z.border, RoundedCornerShape(4.dp))
                         .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
@@ -313,13 +317,13 @@ fun NowPlayingScreen(
             Column(Modifier.weight(1f)) {
                 Text(
                     song.label(context),
-                    style = sans(24, Z.White, FontWeight.Light),
+                    style = sans(24, Z.fg, FontWeight.Light),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     song.artistLabel(context),
-                    style = sans(16, Z.Zinc400, FontWeight.Light),
+                    style = sans(16, Z.secondary, FontWeight.Light),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp).clickable(onClick = onOpenArtist),
@@ -331,7 +335,7 @@ fun NowPlayingScreen(
                             R.string.ak_c_played_times,
                             plural(R.plurals.ak_times, plays),
                         ),
-                        style = mono(11, Z.Zinc600),
+                        style = mono(11, Z.faint),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -339,16 +343,16 @@ fun NowPlayingScreen(
             Row(
                 Modifier.padding(start = 12.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Z.Zinc900)
-                    .border(1.dp, Z.Zinc800, RoundedCornerShape(12.dp))
+                    .background(Z.fill)
+                    .border(1.dp, Z.border, RoundedCornerShape(12.dp))
                     .clickable(onClick = onAdd)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("+", style = mono(14, Z.AccentLight))
+                Text("+", style = mono(14, Z.accentText))
                 Text(
                     stringResource(R.string.ak_c_playlist),
-                    style = mono(12, Z.White),
+                    style = mono(12, Z.fg),
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
@@ -368,24 +372,24 @@ fun NowPlayingScreen(
                 onClick = actions.shuffle,
                 size = 44,
                 iconSize = 20,
-                tint = if (ui.shuffled) Z.AccentLight else Z.Zinc600,
+                tint = if (ui.shuffled) Z.accentText else Z.faint,
             )
-            IconBtn(Icons.Prev, onClick = actions.prev, size = 60, iconSize = 28, tint = Z.Zinc300)
+            IconBtn(Icons.Prev, onClick = actions.prev, size = 60, iconSize = 28, tint = Z.body)
             IconBtn(
                 if (ui.isPlaying) Icons.Pause else Icons.Play,
                 onClick = actions.toggle,
                 size = 68,
                 iconSize = 28,
-                tint = Z.Bg,
-                background = Z.White,
+                tint = Z.onFg,
+                background = Z.fg,
             )
-            IconBtn(Icons.Next, onClick = actions.next, size = 60, iconSize = 28, tint = Z.Zinc300)
+            IconBtn(Icons.Next, onClick = actions.next, size = 60, iconSize = 28, tint = Z.body)
             IconBtn(
                 if (ui.repeatMode == RepeatMode.TRACK) Icons.RepeatOne else Icons.Repeat,
                 onClick = actions.repeat,
                 size = 44,
                 iconSize = 20,
-                tint = if (ui.repeatMode == RepeatMode.NONE) Z.Zinc600 else Z.AccentLight,
+                tint = if (ui.repeatMode == RepeatMode.NONE) Z.faint else Z.accentText,
             )
         }
 
@@ -410,7 +414,7 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
     val listState = rememberLazyListState()
     LaunchedEffect(Unit) { listState.scrollToItem((ui.index - 2).coerceAtLeast(0)) }
 
-    Column(Modifier.fillMaxSize().background(Z.Bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Z.bg).statusBarsPadding().navigationBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -418,7 +422,7 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
             IconBtn(Icons.ChevronDown, onClick = onClose, size = 36, iconSize = 20)
             Text(
                 stringResource(R.string.ak_c_queue),
-                style = sans(40, Z.White, FontWeight.ExtraLight),
+                style = sans(40, Z.fg, FontWeight.ExtraLight),
                 modifier = Modifier.padding(start = 8.dp).weight(1f),
             )
             ConsoleLabel("${ui.index + 1}/${ui.queue.size}")
@@ -432,28 +436,28 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (current) Z.Zinc900 else Color.Transparent)
+                        .background(if (current) Z.fill else Color.Transparent)
                         .clickable { actions.gotoQueue(i) }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "%02d".format(i + 1),
-                        style = mono(11, if (current) Z.AccentLight else Z.Zinc600),
+                        style = mono(11, if (current) Z.accentText else Z.faint),
                         modifier = Modifier.width(34.dp),
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
                             song.label(context),
                             style =
-                                if (current) sans(15, Z.AccentLight, FontWeight.Medium)
-                                else sans(15, if (i < ui.index) Z.Zinc500 else Z.Zinc100),
+                                if (current) sans(15, Z.accentText, FontWeight.Medium)
+                                else sans(15, if (i < ui.index) Z.muted else Z.text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             song.artistLabel(context),
-                            style = sans(12, Z.Zinc500),
+                            style = sans(12, Z.muted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -464,7 +468,7 @@ fun QueueScreen(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                             onClick = { actions.removeFromQueue(i) },
                             size = 32,
                             iconSize = 14,
-                            tint = Z.Zinc600,
+                            tint = Z.faint,
                         )
                     } else {
                         EqBars(ui.isPlaying)
@@ -551,18 +555,18 @@ internal fun Scrubber(
         contentAlignment = Alignment.CenterStart,
     ) {
         val thumb = 14.dp * scale
-        Box(Modifier.fillMaxWidth().height(3.dp).background(Z.Zinc800, RoundedCornerShape(2.dp))) {
+        Box(Modifier.fillMaxWidth().height(3.dp).background(Z.border, RoundedCornerShape(2.dp))) {
             Box(
                 Modifier.fillMaxWidth(fraction)
                     .fillMaxHeight()
-                    .background(Z.White, RoundedCornerShape(2.dp)),
+                    .background(Z.fg, RoundedCornerShape(2.dp)),
             )
         }
         Box(
             Modifier.offset(x = (maxWidth - thumb) * fraction)
                 .size(thumb)
                 .shadow(6.dp, CircleShape)
-                .background(Z.White, CircleShape),
+                .background(Z.fg, CircleShape),
         )
     }
 }

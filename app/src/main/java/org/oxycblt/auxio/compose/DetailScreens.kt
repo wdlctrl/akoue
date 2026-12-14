@@ -185,7 +185,7 @@ fun PlaylistDetail(playlist: Playlist, currentSong: Song?, actions: DetailAction
             item {
                 Text(
                     stringResource(R.string.ak_d_playlist_empty),
-                    style = mono(12, Z.Zinc500),
+                    style = mono(12, Z.muted),
                     modifier = Modifier.padding(24.dp),
                 )
             }
@@ -308,7 +308,7 @@ private fun LazyListScope.songList(
                 app.openDrawerFor(song, song.fullLabel(context))
             },
         )
-        HorizontalDivider(color = Z.Zinc900.copy(alpha = 0.6f), thickness = 1.dp)
+        HorizontalDivider(color = Z.fill.copy(alpha = 0.6f), thickness = 1.dp)
     }
 }
 
@@ -316,7 +316,7 @@ private fun LazyListScope.songList(
 private fun SectionLabel(text: String) {
     Text(
         text,
-        style = mono(11, Z.Zinc500).copy(letterSpacing = 1.5.sp),
+        style = mono(11, Z.muted).copy(letterSpacing = 1.5.sp),
         modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp),
     )
 }
@@ -349,11 +349,11 @@ private fun DetailScaffold(
                         onClick = { app.pop() },
                         size = 36,
                         iconSize = 20,
-                        tint = Z.Zinc400,
+                        tint = Z.secondary,
                     )
                     Text(
                         crumb,
-                        style = mono(11, Z.Zinc500).copy(letterSpacing = 1.sp),
+                        style = mono(11, Z.muted).copy(letterSpacing = 1.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 4.dp),
@@ -370,18 +370,18 @@ private fun DetailScaffold(
                     fontSize = 40.sp,
                     lineHeight = 44.sp,
                     letterSpacing = (-1.5).sp,
-                    color = Z.White,
+                    color = Z.fg,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 14.dp),
                 )
                 Text(
                     subtitle,
-                    style = sans(14, Z.Zinc400, FontWeight.Light),
+                    style = sans(14, Z.secondary, FontWeight.Light),
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 if (meta != null)
-                    Text(meta, style = mono(11, Z.Zinc600), modifier = Modifier.padding(top = 4.dp))
+                    Text(meta, style = mono(11, Z.faint), modifier = Modifier.padding(top = 4.dp))
                 Row(
                     Modifier.padding(top = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -389,9 +389,9 @@ private fun DetailScaffold(
                 ) {
                     Text(
                         stringResource(R.string.ak_d_play),
-                        style = mono(12, Z.Bg, FontWeight.Medium),
+                        style = mono(12, Z.onFg, FontWeight.Medium),
                         modifier =
-                            Modifier.background(Z.White, RoundedCornerShape(10.dp))
+                            Modifier.background(Z.fg, RoundedCornerShape(10.dp))
                                 .clickable(onClick = onPlay)
                                 .padding(horizontal = 16.dp, vertical = 9.dp),
                     )
@@ -400,7 +400,7 @@ private fun DetailScaffold(
                 }
             }
             HorizontalDivider(
-                color = Z.Zinc900,
+                color = Z.fill,
                 thickness = 1.dp,
                 modifier = Modifier.padding(top = 8.dp),
             )

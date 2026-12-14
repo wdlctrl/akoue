@@ -87,13 +87,13 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
 
     Text(
         song.label(context),
-        style = sans(18, Z.White, FontWeight.Light),
+        style = sans(18, Z.fg, FontWeight.Light),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
     Text(
         "${song.artistLabel(context)} • ${song.techShort()}",
-        style = mono(11, Z.Zinc500),
+        style = mono(11, Z.muted),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
@@ -110,7 +110,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
                 if (menu.playlist != null) {
                     MenuItem(
                         stringResource(R.string.ak_a_remove_from_this_playlist),
-                        color = Z.Amber,
+                        color = Z.warn,
                     ) {
                         onAction(SongAction.RemoveFromPlaylist)
                     }
@@ -135,7 +135,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
                 MenuItem(stringResource(R.string.ak_a_details)) { mode = "details" }
                 MenuItem(stringResource(R.string.ak_a_edit_tags)) { onAction(SongAction.Edit) }
                 MenuItem(stringResource(R.string.ak_a_remove_from_library)) { mode = "hide" }
-                MenuItem(stringResource(R.string.ak_a_delete_file), color = Z.DangerText) {
+                MenuItem(stringResource(R.string.ak_a_delete_file), color = Z.dangerText) {
                     mode = "delete"
                 }
             }
@@ -143,7 +143,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
                 SongDetails(song)
                 Text(
                     stringResource(R.string.ak_a_back),
-                    style = mono(12, Z.Zinc400),
+                    style = mono(12, Z.secondary),
                     modifier =
                         Modifier.padding(top = 14.dp).clickable { mode = "menu" }.padding(4.dp),
                 )
@@ -151,7 +151,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
             "hide" -> {
                 Text(
                     stringResource(R.string.ak_a_hide_confirm),
-                    style = sans(14, Z.Zinc300),
+                    style = sans(14, Z.body),
                 )
                 ConfirmRow(stringResource(R.string.ak_a_remove), onCancel = { mode = "menu" }) {
                     onAction(SongAction.Hide)
@@ -160,11 +160,11 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
             "delete" -> {
                 Text(
                     stringResource(R.string.ak_a_delete_confirm),
-                    style = sans(14, Z.Zinc300),
+                    style = sans(14, Z.body),
                 )
                 Text(
                     song.path.resolve(context),
-                    style = mono(11, Z.Zinc500),
+                    style = mono(11, Z.muted),
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 ConfirmRow(
@@ -182,7 +182,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
 @Composable
 private fun MenuDivider() {
     HorizontalDivider(
-        color = Z.Zinc900,
+        color = Z.fill,
         thickness = 1.dp,
         modifier = Modifier.padding(vertical = 4.dp),
     )
@@ -233,8 +233,8 @@ private fun SongDetails(song: Song) {
     rows.forEach { (label, value) ->
         if (value.isNullOrBlank()) return@forEach
         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
-            Text(label, style = mono(11, Z.Zinc500), modifier = Modifier.width(118.dp))
-            Text(value, style = mono(12, Z.Zinc200), modifier = Modifier.weight(1f))
+            Text(label, style = mono(11, Z.muted), modifier = Modifier.width(118.dp))
+            Text(value, style = mono(12, Z.soft), modifier = Modifier.weight(1f))
         }
     }
 }

@@ -11,6 +11,7 @@
     android:theme="@style/Theme.Auxio.Widget">
 
     <TextView
+        android:id="@+id/widget_logo"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:fontFamily="@font/inter_300"

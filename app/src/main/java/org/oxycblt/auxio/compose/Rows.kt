@@ -113,12 +113,12 @@ fun SongRow(
         Box(
             Modifier.matchParentSize()
                 .alpha((offset.value / (triggerPx)).coerceIn(0f, 1f))
-                .background(Brush.horizontalGradient(listOf(Z.Accent, Z.AccentDark))),
+                .background(Brush.horizontalGradient(listOf(Z.accent, Z.accentDark))),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 stringResource(R.string.ak_c_swipe_add_to_playlist),
-                style = sans(12, Z.Bg, FontWeight.SemiBold).copy(letterSpacing = 0.6.sp),
+                style = sans(12, Z.onAccent, FontWeight.SemiBold).copy(letterSpacing = 0.6.sp),
                 modifier = Modifier.padding(start = 20.dp),
             )
         }
@@ -126,7 +126,7 @@ fun SongRow(
         Row(
             Modifier.fillMaxWidth()
                 .graphicsLayer { translationX = offset.value }
-                .background(Z.Bg)
+                .background(Z.bg)
                 .pointerInput(Unit) {
                     // Only claim right-ward drags so the panorama pager still receives left swipes
                     // and the list still scrolls vertically.
@@ -153,7 +153,7 @@ fun SongRow(
                 }
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Z.Zinc500),
+                    indication = ripple(color = Z.muted),
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
@@ -166,7 +166,7 @@ fun SongRow(
             } else if (leading != null) {
                 Text(
                     leading,
-                    style = mono(11, Z.Zinc600),
+                    style = mono(11, Z.faint),
                     modifier = Modifier.width(28.dp),
                 )
             }
@@ -174,8 +174,8 @@ fun SongRow(
                 Text(
                     song.label(context),
                     style =
-                        if (isCurrent) sans(15, Z.AccentLight, FontWeight.Medium)
-                        else sans(15, Z.Zinc100),
+                        if (isCurrent) sans(15, Z.accentText, FontWeight.Medium)
+                        else sans(15, Z.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -185,26 +185,26 @@ fun SongRow(
                 ) {
                     Text(
                         song.artistLabel(context),
-                        style = sans(12, Z.Zinc500),
+                        style = sans(12, Z.muted),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Text("  •  ", style = sans(12, Z.Zinc600))
-                    Text(song.format.shortName(), style = mono(10, Z.Zinc600))
+                    Text("  •  ", style = sans(12, Z.faint))
+                    Text(song.format.shortName(), style = mono(10, Z.faint))
                 }
             }
             val plays = LocalPlays.current[song]?.count ?: 0
             if (plays > 0) {
                 Text(
                     "▶$plays",
-                    style = mono(10, Z.Zinc600),
+                    style = mono(10, Z.faint),
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
             Text(
                 formatTime(song.durationMs),
-                style = mono(11, Z.Zinc600),
+                style = mono(11, Z.faint),
                 modifier = Modifier.padding(start = 8.dp),
             )
             if (!batchMode) {
@@ -213,7 +213,7 @@ fun SongRow(
                     onClick = onAdd,
                     size = 32,
                     iconSize = 16,
-                    tint = Z.Zinc500,
+                    tint = Z.muted,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.padding(start = 6.dp),
                 )
@@ -228,11 +228,11 @@ fun CheckBox(checked: Boolean) {
     Box(
         Modifier.size(20.dp)
             .clip(shape)
-            .background(if (checked) Z.Accent else Color.Transparent)
-            .border(1.dp, if (checked) Z.Accent else Z.Zinc700, shape),
+            .background(if (checked) Z.accent else Color.Transparent)
+            .border(1.dp, if (checked) Z.accent else Z.borderStrong, shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(Icons.Check, null, tint = Z.Bg, modifier = Modifier.size(14.dp))
+        if (checked) Icon(Icons.Check, null, tint = Z.onAccent, modifier = Modifier.size(14.dp))
     }
 }
 
@@ -255,7 +255,7 @@ fun AlbumRow(album: Album, onClick: () -> Unit, onPlay: () -> Unit) {
             Text(
                 listOfNotNull(album.artistLabel(context), album.yearLabel(context))
                     .joinToString("  •  "),
-                style = sans(12, Z.Zinc500),
+                style = sans(12, Z.muted),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
@@ -264,7 +264,7 @@ fun AlbumRow(album: Album, onClick: () -> Unit, onPlay: () -> Unit) {
                 album.songs.visible(LocalHidden.current).let { songs ->
                     "${plural(R.plurals.ak_tracks, songs.size)} • ${formatTime(songs.sumOf { it.durationMs })}"
                 },
-                style = mono(10, Z.Zinc600),
+                style = mono(10, Z.faint),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -288,7 +288,7 @@ fun ArtistRow(artist: Artist, onClick: () -> Unit, onPlay: () -> Unit) {
             Text(name, style = sans(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 artist.summary(context, LocalHidden.current),
-                style = mono(11, Z.Zinc500),
+                style = mono(11, Z.muted),
                 modifier = Modifier.padding(top = 3.dp),
             )
         }
@@ -309,7 +309,7 @@ fun GenreRow(genre: Genre, onClick: () -> Unit, onPlay: () -> Unit) {
             Text(
                 "${plural(R.plurals.ak_artists, genre.artists.count { a -> a.songs.any { it !in hidden } })} • " +
                     plural(R.plurals.ak_tracks, songs.size),
-                style = mono(11, Z.Zinc500),
+                style = mono(11, Z.muted),
                 modifier = Modifier.padding(top = 3.dp),
             )
         }
@@ -346,8 +346,8 @@ fun PlaylistCard(
     Row(
         Modifier.fillMaxWidth()
             .clip(shape)
-            .background(Z.Surface1)
-            .border(1.dp, Z.Zinc900, shape)
+            .background(Z.surface)
+            .border(1.dp, Z.fill, shape)
             .combinedClickable(onClick = onOpen, onLongClick = onMenu)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -364,19 +364,19 @@ fun PlaylistCard(
                 playlist.songs.visible(LocalHidden.current).let { songs ->
                     "${plural(R.plurals.ak_tracks, songs.size)}  •  ${formatTime(songs.sumOf { it.durationMs })}"
                 },
-                style = mono(11, Z.Zinc500),
+                style = mono(11, Z.muted),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        IconBtn(Icons.More, onClick = onMenu, size = 36, iconSize = 18, tint = Z.Zinc600)
+        IconBtn(Icons.More, onClick = onMenu, size = 36, iconSize = 18, tint = Z.faint)
         Spacer(Modifier.width(4.dp))
         IconBtn(
             Icons.Play,
             onClick = onPlay,
             size = 40,
             iconSize = 16,
-            tint = Z.White,
-            background = Z.Zinc900,
+            tint = Z.fg,
+            background = Z.fill,
         )
     }
 }
@@ -387,29 +387,29 @@ fun FolderRow(folder: Folder, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .clip(shape)
-            .background(Z.Bar)
-            .border(1.dp, Z.Zinc900.copy(alpha = 0.9f), shape)
+            .background(Z.bar)
+            .border(1.dp, Z.fill.copy(alpha = 0.9f), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Folder, null, tint = Z.Zinc500, modifier = Modifier.size(16.dp))
+        Icon(Icons.Folder, null, tint = Z.muted, modifier = Modifier.size(16.dp))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(
                 folder.name,
-                style = mono(12, Z.Zinc200),
+                style = mono(12, Z.soft),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 folder.fullPath,
-                style = mono(10, Z.Zinc600),
+                style = mono(10, Z.faint),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Text("${folder.songs.size}", style = mono(12, Z.Zinc500))
+        Text("${folder.songs.size}", style = mono(12, Z.muted))
     }
 }
 
@@ -422,8 +422,8 @@ fun PlayCircle(onClick: () -> Unit) =
         onClick = onClick,
         size = 36,
         iconSize = 14,
-        tint = Z.Zinc300,
-        background = Z.Zinc900,
+        tint = Z.body,
+        background = Z.fill,
     )
 
 /**
@@ -469,7 +469,7 @@ private fun EqBar(height: () -> Float) {
                 val placeable = measurable.measure(Constraints.fixed(2.dp.roundToPx(), px))
                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             }
-            .background(Z.Accent),
+            .background(Z.accent),
     )
 }
 
@@ -480,11 +480,11 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Text(
         text,
-        style = mono(12, if (selected) Z.Bg else Z.Zinc300, FontWeight.Medium),
+        style = mono(12, if (selected) Z.onFg else Z.body, FontWeight.Medium),
         modifier =
             Modifier.clip(shape)
-                .background(if (selected) Z.White else Z.Zinc900, shape)
-                .border(1.dp, if (selected) Z.White else Z.Zinc800, shape)
+                .background(if (selected) Z.fg else Z.fill, shape)
+                .border(1.dp, if (selected) Z.fg else Z.border, shape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 9.dp),
     )
@@ -501,12 +501,12 @@ fun ConsoleButton(
     val shape = RoundedCornerShape(6.dp)
     Text(
         text,
-        style = mono(11, if (!enabled) Z.Zinc600 else if (active) Z.AccentLight else Z.Zinc400),
+        style = mono(11, if (!enabled) Z.faint else if (active) Z.accentText else Z.secondary),
         modifier =
             modifier
                 .clip(shape)
-                .background(Z.Zinc900.copy(alpha = 0.9f))
-                .border(1.dp, if (active) Z.Accent.copy(alpha = 0.4f) else Z.Zinc800, shape)
+                .background(Z.fill.copy(alpha = 0.9f))
+                .border(1.dp, if (active) Z.accent.copy(alpha = 0.4f) else Z.border, shape)
                 .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
     )
@@ -519,7 +519,7 @@ fun IconBtn(
     modifier: Modifier = Modifier,
     size: Int = 40,
     iconSize: Int = 20,
-    tint: Color = Z.Zinc400,
+    tint: Color = Z.secondary,
     background: Color = Color.Transparent,
     shape: Shape = CircleShape,
 ) {
@@ -533,7 +533,7 @@ fun IconBtn(
 
 /** Small monospace label, like "ÍNDICE" or "INDEX: 1.500 FAIXAS". */
 @Composable
-fun ConsoleLabel(text: String, modifier: Modifier = Modifier, color: Color = Z.Zinc500) {
+fun ConsoleLabel(text: String, modifier: Modifier = Modifier, color: Color = Z.muted) {
     Text(
         text,
         style = mono(11, color),

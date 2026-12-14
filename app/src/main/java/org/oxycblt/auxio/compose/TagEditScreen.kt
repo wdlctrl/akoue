@@ -232,7 +232,7 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             .padding(bottom = 140.dp),
     ) {
         Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Icons.Back, onClick = onClose, size = 36, iconSize = 20, tint = Z.Zinc400)
+            IconBtn(Icons.Back, onClick = onClose, size = 36, iconSize = 20, tint = Z.secondary)
             ConsoleLabel(
                 stringResource(R.string.ak_a_edit_header, song.format.shortName()),
                 Modifier.padding(start = 4.dp),
@@ -244,12 +244,12 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
             fontWeight = FontWeight.ExtraLight,
             fontSize = 53.sp,
             letterSpacing = (-2).sp,
-            color = Z.White,
+            color = Z.fg,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             song.path.resolve(context),
-            style = mono(11, Z.Zinc600),
+            style = mono(11, Z.faint),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
@@ -266,14 +266,14 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
         }
         Text(
             stringResource(R.string.ak_a_edit_hint),
-            style = mono(10, Z.Zinc600),
+            style = mono(10, Z.faint),
             modifier = Modifier.padding(top = 2.dp),
         )
 
         (state as? EditState.Error)?.let {
             Text(
                 stringResource(R.string.ak_a_error, it.message),
-                style = mono(12, Z.Amber),
+                style = mono(12, Z.warn),
                 modifier = Modifier.padding(top = 16.dp),
             )
         }
@@ -285,7 +285,7 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
         ) {
             Text(
                 stringResource(R.string.ak_a_cancel),
-                style = mono(12, Z.Zinc400),
+                style = mono(12, Z.secondary),
                 modifier = Modifier.clickable(onClick = onClose).padding(12.dp),
             )
             val canSave = changes.isNotEmpty() && state !is EditState.Saving
@@ -295,10 +295,10 @@ fun TagEditScreen(song: Song, onClose: () -> Unit) {
                     changes.isEmpty() -> stringResource(R.string.ak_a_nothing_changed)
                     else -> stringResource(R.string.ak_a_write_to_file, changes.size)
                 },
-                style = mono(12, Z.Bg, FontWeight.Medium),
+                style = mono(12, Z.onAccent, FontWeight.Medium),
                 modifier =
                     Modifier.background(
-                            if (canSave) Z.Accent else Z.Zinc700,
+                            if (canSave) Z.accent else Z.borderStrong,
                             RoundedCornerShape(12.dp),
                         )
                         .clickable { if (canSave) vm.save(song, changes) }
@@ -322,23 +322,23 @@ private fun TagInput(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(field.label).uppercase(),
-                style = mono(10, Z.Zinc500).copy(letterSpacing = 1.sp),
+                style = mono(10, Z.muted).copy(letterSpacing = 1.sp),
             )
             if (changed) {
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.ak_a_changed), style = mono(10, Z.AccentLight))
+                Text(stringResource(R.string.ak_a_changed), style = mono(10, Z.accentText))
             }
         }
         Spacer(Modifier.height(4.dp))
         Box(
             Modifier.fillMaxWidth()
-                .background(Z.Field, shape)
+                .background(Z.field, shape)
                 .border(
                     1.dp,
                     when {
-                        focused -> Z.Zinc500
-                        changed -> Z.Accent.copy(alpha = 0.5f)
-                        else -> Z.Zinc800
+                        focused -> Z.muted
+                        changed -> Z.accent.copy(alpha = 0.5f)
+                        else -> Z.border
                     },
                     shape,
                 )
@@ -349,8 +349,8 @@ private fun TagInput(
                 onValueChange = onChange,
                 enabled = enabled,
                 singleLine = true,
-                textStyle = sans(15, Z.White),
-                cursorBrush = SolidColor(Z.AccentLight),
+                textStyle = sans(15, Z.fg),
+                cursorBrush = SolidColor(Z.accentText),
                 keyboardOptions =
                     KeyboardOptions(
                         keyboardType =

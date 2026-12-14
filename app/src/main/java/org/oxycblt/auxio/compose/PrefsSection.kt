@@ -128,7 +128,7 @@ fun PrefsSection(
         Spacer(Modifier.height(28.dp))
         ConsoleLabel(stringResource(R.string.ak_d_appearance))
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.ak_d_accent_color), style = sans(14, Z.Zinc200))
+        Text(stringResource(R.string.ak_d_accent_color), style = sans(14, Z.soft))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Accent.entries.forEach { accent ->
@@ -137,14 +137,14 @@ fun PrefsSection(
                     Box(
                         Modifier.size(36.dp)
                             .clip(CircleShape)
-                            .border(2.dp, if (selected) Z.White else Z.Zinc800, CircleShape)
+                            .border(2.dp, if (selected) Z.fg else Z.border, CircleShape)
                             .padding(5.dp)
                             .background(accent.main, CircleShape)
                             .clickable { UiPrefs.chooseAccent(accent) },
                     )
                     Text(
                         stringResource(accent.label),
-                        style = mono(9, if (selected) Z.Zinc200 else Z.Zinc600),
+                        style = mono(9, if (selected) Z.soft else Z.faint),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -152,7 +152,29 @@ fun PrefsSection(
         }
 
         Spacer(Modifier.height(18.dp))
-        Text(stringResource(R.string.ak_d_cover_shape), style = sans(14, Z.Zinc200))
+        Text(stringResource(R.string.ak_d_theme), style = sans(14, Z.soft))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeMode.entries.forEach { mode ->
+                Chip(stringResource(mode.label), UiPrefs.theme == mode) {
+                    UiPrefs.chooseTheme(mode)
+                }
+            }
+        }
+        if (UiPrefs.theme != ThemeMode.DARK) {
+            Spacer(Modifier.height(4.dp))
+            ToggleLine(stringResource(R.string.ak_d_shelf_dark), UiPrefs.shelfAlwaysDark) {
+                UiPrefs.chooseShelfAlwaysDark(it)
+            }
+            Text(
+                stringResource(R.string.ak_d_theme_shelf_hint),
+                style = sans(12, Z.muted, FontWeight.Light),
+                modifier = Modifier.padding(start = 32.dp),
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.ak_d_cover_shape), style = sans(14, Z.soft))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CoverShape.entries.forEach { shape ->
@@ -167,7 +189,7 @@ fun PrefsSection(
         ConsoleLabel(stringResource(R.string.ak_d_library_tabs))
         Text(
             stringResource(R.string.ak_d_library_tabs_hint),
-            style = sans(12, Z.Zinc500, FontWeight.Light),
+            style = sans(12, Z.muted, FontWeight.Light),
             modifier = Modifier.padding(top = 6.dp, bottom = 6.dp),
         )
         val tabs = UiPrefs.tabs
@@ -199,12 +221,12 @@ fun PrefsSection(
         ToggleLine(stringResource(R.string.ak_d_smart_sorting), state.intelligentSorting, onSorting)
         Text(
             stringResource(R.string.ak_d_smart_sorting_hint),
-            style = sans(12, Z.Zinc500, FontWeight.Light),
+            style = sans(12, Z.muted, FontWeight.Light),
             modifier = Modifier.padding(start = 32.dp),
         )
 
         Spacer(Modifier.height(18.dp))
-        Text(stringResource(R.string.ak_d_cover_quality), style = sans(14, Z.Zinc200))
+        Text(stringResource(R.string.ak_d_cover_quality), style = sans(14, Z.soft))
         Spacer(Modifier.height(10.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -218,7 +240,7 @@ fun PrefsSection(
             stringResource(state.coverMode.hint) +
                 " " +
                 stringResource(R.string.ak_d_cover_quality_rescan),
-            style = sans(12, Z.Zinc500, FontWeight.Light),
+            style = sans(12, Z.muted, FontWeight.Light),
             modifier = Modifier.padding(top = 8.dp),
         )
     }

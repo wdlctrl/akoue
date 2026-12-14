@@ -204,12 +204,12 @@ fun SourceScreen(
             fontWeight = FontWeight.ExtraLight,
             fontSize = 53.sp,
             letterSpacing = (-2).sp,
-            color = Z.White,
+            color = Z.fg,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             stringResource(R.string.ak_d_source_hint),
-            style = sans(14, Z.Zinc400, FontWeight.Light),
+            style = sans(14, Z.secondary, FontWeight.Light),
             modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
         )
 
@@ -235,14 +235,14 @@ fun SourceScreen(
                     Row(
                         Modifier.fillMaxWidth()
                             .padding(bottom = 8.dp)
-                            .background(Z.Surface1, shape)
-                            .border(1.dp, Z.Zinc900, shape)
+                            .background(Z.surface, shape)
+                            .border(1.dp, Z.fill, shape)
                             .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             loc.path.resolve(context),
-                            style = mono(12, Z.Zinc200),
+                            style = mono(12, Z.soft),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -252,7 +252,7 @@ fun SourceScreen(
                             onClick = { onRemove(loc) },
                             size = 36,
                             iconSize = 14,
-                            tint = Z.Zinc500,
+                            tint = Z.muted,
                         )
                     }
                 }
@@ -262,9 +262,9 @@ fun SourceScreen(
             }
             LocationMode.MEDIA_STORE -> {
                 if (hasPermission) {
-                    ConsoleLabel(stringResource(R.string.ak_d_perm_granted), color = Z.AccentLight)
+                    ConsoleLabel(stringResource(R.string.ak_d_perm_granted), color = Z.accentText)
                 } else {
-                    ConsoleLabel(stringResource(R.string.ak_d_perm_pending), color = Z.Amber)
+                    ConsoleLabel(stringResource(R.string.ak_d_perm_pending), color = Z.warn)
                     Spacer(Modifier.height(10.dp))
                     PrimaryButton(stringResource(R.string.ak_d_grant_access)) {
                         askPermission.launch(SourceViewModel.audioPermission)
@@ -278,7 +278,7 @@ fun SourceScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             indexingLabel ?: stringResource(R.string.ak_d_ready),
-            style = mono(12, if (indexingLabel == null) Z.Zinc300 else Z.Amber),
+            style = mono(12, if (indexingLabel == null) Z.body else Z.warn),
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -289,7 +289,7 @@ fun SourceScreen(
         if (onRefresh != null) {
             Text(
                 stringResource(R.string.ak_d_refresh_hint),
-                style = sans(12, Z.Zinc500, FontWeight.Light),
+                style = sans(12, Z.muted, FontWeight.Light),
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -314,15 +314,15 @@ fun SourceScreen(
                 Row(
                     Modifier.fillMaxWidth()
                         .padding(bottom = 8.dp)
-                        .background(Z.Surface1, shape)
-                        .border(1.dp, Z.Zinc900, shape)
+                        .background(Z.surface, shape)
+                        .border(1.dp, Z.fill, shape)
                         .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             entry.title,
-                            style = sans(14, Z.Zinc200),
+                            style = sans(14, Z.soft),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -330,7 +330,7 @@ fun SourceScreen(
                             listOf(entry.artist, entry.path)
                                 .filter { it.isNotBlank() }
                                 .joinToString(" • "),
-                            style = mono(10, Z.Zinc600),
+                            style = mono(10, Z.faint),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp),
@@ -350,9 +350,9 @@ fun SourceScreen(
 fun PrimaryButton(text: String, onClick: () -> Unit) {
     Text(
         text,
-        style = mono(13, Z.Bg, FontWeight.Medium),
+        style = mono(13, Z.onAccent, FontWeight.Medium),
         modifier =
-            Modifier.background(Z.Accent, RoundedCornerShape(12.dp))
+            Modifier.background(Z.accent, RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 11.dp),
     )

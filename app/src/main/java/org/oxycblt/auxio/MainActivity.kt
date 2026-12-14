@@ -21,7 +21,9 @@ package org.oxycblt.auxio
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,14 +32,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.oxycblt.auxio.compose.AppRoot
 import org.oxycblt.auxio.compose.LocalImageLoader
+import org.oxycblt.auxio.compose.ThemeMode
 import org.oxycblt.auxio.compose.UiPrefs
+import org.oxycblt.auxio.compose.theme.DarkColors
+import org.oxycblt.auxio.compose.theme.LightColors
 import org.oxycblt.auxio.compose.theme.ZTheme
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.state.DeferredPlayback
@@ -53,19 +61,35 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
-        super.onCreate(savedInstanceState)
         UiPrefs.init(this)
+        applyTheme(UiPrefs.theme.isLight(this))
+        super.onCreate(savedInstanceState)
         setContent {
+            val light = UiPrefs.theme.isLight(isSystemInDarkTheme())
+            LaunchedEffect(light) { applyTheme(light) }
             CompositionLocalProvider(LocalImageLoader provides imageLoader) {
-                ZTheme { AppRoot() }
+                ZTheme(light) { AppRoot() }
             }
         }
         requestNotificationPermission()
         L.d("Activity created")
+    }
+
+    /** System bar icons and the window behind Compose follow the theme. */
+    private fun applyTheme(light: Boolean) {
+        val bars =
+            if (light) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            else SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(
+            ColorDrawable((if (light) LightColors else DarkColors).bg.toArgb())
+        )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The activity handles uiMode itself (no recreation); the widget has to be told.
+        if (UiPrefs.theme == ThemeMode.SYSTEM) UiPrefs.refreshWidget()
     }
 
     override fun onResume() {

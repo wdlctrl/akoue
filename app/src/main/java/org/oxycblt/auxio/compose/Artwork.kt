@@ -81,8 +81,8 @@ fun Artwork(
         modifier
             .size(size)
             .clip(shape)
-            .background(Z.Surface1)
-            .border(1.dp, Z.Zinc800.copy(alpha = 0.8f), shape),
+            .background(Z.surface)
+            .border(1.dp, Z.border.copy(alpha = 0.8f), shape),
     ) {
         if (cover == null || failed) {
             GeneratedArt(code, caption, size, round)
@@ -112,26 +112,26 @@ private fun GeneratedArt(code: String, caption: String?, size: Dp, round: Boolea
         Box(
             Modifier.size(size * 0.7f)
                 .offset(x = size * 0.45f, y = -size * 0.16f)
-                .border(1.dp, Z.Zinc800.copy(alpha = 0.6f), CircleShape),
+                .border(1.dp, Z.border.copy(alpha = 0.6f), CircleShape),
         )
         Box(
             Modifier.size(size * 0.5f)
                 .offset(x = size * 0.58f, y = -size * 0.06f)
-                .border(1.dp, Z.Zinc700.copy(alpha = 0.4f), CircleShape),
+                .border(1.dp, Z.borderStrong.copy(alpha = 0.4f), CircleShape),
         )
         if (big && round) {
             Column(
                 Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.width(32.dp).height(2.dp).background(Z.White))
+                Box(Modifier.width(32.dp).height(2.dp).background(Z.fg))
                 Text(
                     code,
                     fontFamily = Inter,
                     fontWeight = FontWeight.ExtraLight,
                     fontSize = (size.value * 0.14f).sp,
                     letterSpacing = (-1).sp,
-                    color = Z.Zinc200,
+                    color = Z.soft,
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
@@ -139,27 +139,27 @@ private fun GeneratedArt(code: String, caption: String?, size: Dp, round: Boolea
             if (caption != null) {
                 Text(
                     caption.uppercase(),
-                    style = mono(10, Z.Zinc500).copy(letterSpacing = 2.sp),
+                    style = mono(10, Z.muted).copy(letterSpacing = 2.sp),
                     maxLines = 1,
                     modifier = Modifier.align(Alignment.TopStart).padding(size * 0.09f),
                 )
             }
             Column(Modifier.align(Alignment.BottomStart).padding(size * 0.09f)) {
-                Box(Modifier.width(32.dp).height(2.dp).background(Z.White))
+                Box(Modifier.width(32.dp).height(2.dp).background(Z.fg))
                 Text(
                     code,
                     fontFamily = Inter,
                     fontWeight = FontWeight.ExtraLight,
                     fontSize = (size.value * 0.14f).sp,
                     letterSpacing = (-1).sp,
-                    color = Z.Zinc200,
+                    color = Z.soft,
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
         } else {
             Text(
                 code.substringBefore('—'),
-                style = mono((size.value * 0.28f).toInt().coerceAtLeast(9), Z.Zinc400),
+                style = mono((size.value * 0.28f).toInt().coerceAtLeast(9), Z.secondary),
                 modifier = Modifier.align(Alignment.Center),
             )
         }

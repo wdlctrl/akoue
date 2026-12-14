@@ -18,7 +18,9 @@
 package org.oxycblt.auxio.compose
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,17 +29,75 @@ import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import org.oxycblt.auxio.R
+import org.oxycblt.auxio.widgets.WidgetProvider
 
 /**
- * Accent colors as main / dark (pressed) / light (active text and icons). ORANGE is the brand color
- * and the default.
+ * Accent colors as main / dark (pressed) / light (active text and icons on black) / ink (active
+ * text and icons on the light theme, at least 4.5:1). ORANGE is the brand color and the default.
  */
-enum class Accent(@StringRes val label: Int, val main: Color, val dark: Color, val light: Color) {
-    ORANGE(R.string.ak_accent_orange, Color(0xFFFF5500), Color(0xFFCC4400), Color(0xFFFF7733)),
-    EMERALD(R.string.ak_accent_emerald, Color(0xFF10B981), Color(0xFF059669), Color(0xFF34D399)),
-    CYAN(R.string.ak_accent_cyan, Color(0xFF06B6D4), Color(0xFF0891B2), Color(0xFF22D3EE)),
-    VIOLET(R.string.ak_accent_violet, Color(0xFF8B5CF6), Color(0xFF7C3AED), Color(0xFFA78BFA)),
-    PINK(R.string.ak_accent_pink, Color(0xFFEC4899), Color(0xFFDB2777), Color(0xFFF472B6)),
+enum class Accent(
+    @StringRes val label: Int,
+    val main: Color,
+    val dark: Color,
+    val light: Color,
+    val ink: Color,
+) {
+    ORANGE(
+        R.string.ak_accent_orange,
+        Color(0xFFFF5500),
+        Color(0xFFCC4400),
+        Color(0xFFFF7733),
+        Color(0xFFCC4400),
+    ),
+    EMERALD(
+        R.string.ak_accent_emerald,
+        Color(0xFF10B981),
+        Color(0xFF059669),
+        Color(0xFF34D399),
+        Color(0xFF047857),
+    ),
+    CYAN(
+        R.string.ak_accent_cyan,
+        Color(0xFF06B6D4),
+        Color(0xFF0891B2),
+        Color(0xFF22D3EE),
+        Color(0xFF0E7490),
+    ),
+    VIOLET(
+        R.string.ak_accent_violet,
+        Color(0xFF8B5CF6),
+        Color(0xFF7C3AED),
+        Color(0xFFA78BFA),
+        Color(0xFF7C3AED),
+    ),
+    PINK(
+        R.string.ak_accent_pink,
+        Color(0xFFEC4899),
+        Color(0xFFDB2777),
+        Color(0xFFF472B6),
+        Color(0xFFBE185D),
+    ),
+}
+
+/** Light or dark interface. DARK is the default, so nothing changes for whoever already uses it. */
+enum class ThemeMode(@StringRes val label: Int) {
+    DARK(R.string.ak_theme_dark),
+    LIGHT(R.string.ak_theme_light),
+    SYSTEM(R.string.ak_theme_system);
+
+    fun isLight(systemDark: Boolean) =
+        when (this) {
+            DARK -> false
+            LIGHT -> true
+            SYSTEM -> !systemDark
+        }
+
+    /** For code outside Compose (the widget): reads night mode from [context]. */
+    fun isLight(context: Context) =
+        isLight(
+            context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+        )
 }
 
 enum class CoverShape(@StringRes val label: Int) {
@@ -65,6 +125,8 @@ data class TabEntry(val tab: HomeTab, val visible: Boolean)
  */
 object UiPrefs {
     private const val KEY_ACCENT = "akoue_accent"
+    private const val KEY_THEME = "akoue_theme"
+    private const val KEY_SHELF_DARK = "akoue_shelf_always_dark"
     private const val KEY_COVER_SHAPE = "akoue_cover_shape"
     private const val KEY_TABS = "akoue_home_tabs"
     private const val KEY_SONG_SORT = "akoue_song_sort"
@@ -72,8 +134,16 @@ object UiPrefs {
     private const val KEY_QUICK_PLAYLIST_PENDING = "akoue_quick_playlist_pending"
 
     private var prefs: SharedPreferences? = null
+    private var appContext: Context? = null
 
     var accent by mutableStateOf(Accent.ORANGE)
+        private set
+
+    var theme by mutableStateOf(ThemeMode.DARK)
+        private set
+
+    /** Shelf mode stays dark even on the light theme (night use, OLED). On by default. */
+    var shelfAlwaysDark by mutableStateOf(true)
         private set
 
     var coverShape by mutableStateOf(CoverShape.SQUARE)
@@ -101,6 +171,11 @@ object UiPrefs {
         if (prefs != null) return
         val p = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         prefs = p
+        appContext = context.applicationContext
+        theme =
+            p.getString(KEY_THEME, null)?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                ?: ThemeMode.DARK
+        shelfAlwaysDark = p.getBoolean(KEY_SHELF_DARK, true)
         accent =
             p.getString(KEY_ACCENT, null)?.let { runCatching { Accent.valueOf(it) }.getOrNull() }
                 ?: Accent.ORANGE
@@ -135,6 +210,28 @@ object UiPrefs {
     fun chooseAccent(value: Accent) {
         accent = value
         prefs?.edit { putString(KEY_ACCENT, value.name) }
+        refreshWidget()
+    }
+
+    fun chooseTheme(value: ThemeMode) {
+        theme = value
+        prefs?.edit { putString(KEY_THEME, value.name) }
+        refreshWidget()
+    }
+
+    fun chooseShelfAlwaysDark(value: Boolean) {
+        shelfAlwaysDark = value
+        prefs?.edit { putBoolean(KEY_SHELF_DARK, value) }
+    }
+
+    /** The widget is drawn by the service: ask it to redraw with the new colors. */
+    fun refreshWidget() {
+        val context = appContext ?: return
+        context.sendBroadcast(
+            Intent(WidgetProvider.ACTION_WIDGET_UPDATE)
+                .setPackage(context.packageName)
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY)
+        )
     }
 
     fun chooseCoverShape(value: CoverShape) {

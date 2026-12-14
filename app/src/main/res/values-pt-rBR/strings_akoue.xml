@@ -39,6 +39,9 @@
     <string name="ak_accent_pink">rosa</string>
     <string name="ak_shape_square">quadrada</string>
     <string name="ak_shape_round">redonda</string>
+    <string name="ak_theme_dark">escuro</string>
+    <string name="ak_theme_light">claro</string>
+    <string name="ak_theme_system">sistema</string>
 
     <!-- Tag writing errors (codes from TagWriter) -->
     <string name="ak_err_tag_unsupported">formato não suportado para escrita</string>

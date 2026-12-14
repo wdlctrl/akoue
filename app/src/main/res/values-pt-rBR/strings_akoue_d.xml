@@ -12,6 +12,9 @@
     <string name="ak_d_cover_as_is_hint">a imagem do arquivo, sem conversão. Pode ocupar bastante espaço.</string>
     <string name="ak_d_appearance">APARÊNCIA</string>
     <string name="ak_d_accent_color">cor de destaque</string>
+    <string name="ak_d_theme">tema</string>
+    <string name="ak_d_shelf_dark">modo estante sempre escuro</string>
+    <string name="ak_d_theme_shelf_hint">economiza bateria e não ilumina o quarto à noite.</string>
     <string name="ak_d_cover_shape">formato da capa</string>
     <string name="ak_d_library_tabs">ABAS DA BIBLIOTECA</string>
     <string name="ak_d_library_tabs_hint">marque as abas que aparecem na tela inicial e use as setas para mudar a ordem.</string>

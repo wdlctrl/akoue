@@ -338,7 +338,7 @@ fun AppRoot() {
         LocalPlays provides plays,
         LocalPlaylistCovers provides playlistCovers,
     ) {
-        Box(Modifier.fillMaxSize().background(Z.Bg)) {
+        Box(Modifier.fillMaxSize().background(Z.bg)) {
             // imePadding: the keyboard pushes the bottom filter and the mini player up together.
             Column(Modifier.fillMaxSize().imePadding()) {
                 Box(Modifier.weight(1f).statusBarsPadding()) {

@@ -43,6 +43,9 @@
     <string name="ak_accent_pink">pink</string>
     <string name="ak_shape_square">square</string>
     <string name="ak_shape_round">round</string>
+    <string name="ak_theme_dark">dark</string>
+    <string name="ak_theme_light">light</string>
+    <string name="ak_theme_system">system</string>
 
     <!-- Tag writing errors (codes from TagWriter) -->
     <string name="ak_err_tag_unsupported">format not supported for writing</string>

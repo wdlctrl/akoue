@@ -75,6 +75,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.delay
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.compose.theme.Z
+import org.oxycblt.auxio.compose.theme.ZDark
 import org.oxycblt.auxio.compose.theme.mono
 import org.oxycblt.auxio.compose.theme.sans
 import org.oxycblt.auxio.playback.state.RepeatMode
@@ -95,6 +96,14 @@ private const val BROWSE_GRACE_MS = 8_000L
  */
 @Composable
 fun DockPlayer(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
+    // Dark even with the light theme, unless the user turned it off: it's for the night, and black
+    // saves an OLED screen.
+    if (UiPrefs.shelfAlwaysDark) ZDark { DockPlayerContent(ui, actions, onClose) }
+    else DockPlayerContent(ui, actions, onClose)
+}
+
+@Composable
+private fun DockPlayerContent(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
     val song = ui.song ?: return
     val context = LocalContext.current
     val view = LocalView.current
@@ -137,7 +146,7 @@ fun DockPlayer(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
     }
 
     Box(
-        Modifier.fillMaxSize().background(Z.Bg).pointerInput(Unit) {
+        Modifier.fillMaxSize().background(Z.bg).pointerInput(Unit) {
             // Watch every touch (without consuming it) to restart the dim timer.
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -155,7 +164,7 @@ fun DockPlayer(ui: PlayerUi, actions: PlayerActions, onClose: () -> Unit) {
                 Modifier.width(1.dp)
                     .fillMaxHeight()
                     .padding(vertical = 24.dp)
-                    .background(Z.Zinc900),
+                    .background(Z.fill),
             )
             DockQueue(ui, actions, lastTouch, Modifier.weight(0.54f).fillMaxHeight())
         }
@@ -197,15 +206,15 @@ private fun DockControls(
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.ChevronDown, null, tint = Z.Zinc500, modifier = Modifier.size(18.dp))
+                Icon(Icons.ChevronDown, null, tint = Z.muted, modifier = Modifier.size(18.dp))
                 Text(
                     stringResource(R.string.ak_c_back),
-                    style = mono(11, Z.Zinc500),
+                    style = mono(11, Z.muted),
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
             Box(Modifier.weight(1f))
-            Text(song.techBadge(), style = mono(10, Z.Zinc600))
+            Text(song.techBadge(), style = mono(10, Z.faint))
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,20 +228,20 @@ private fun DockControls(
             Column(Modifier.padding(start = 16.dp).weight(1f)) {
                 Text(
                     song.label(context),
-                    style = sans(22, Z.White, FontWeight.Light),
+                    style = sans(22, Z.fg, FontWeight.Light),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     song.artistLabel(context),
-                    style = sans(15, Z.Zinc400, FontWeight.Light),
+                    style = sans(15, Z.secondary, FontWeight.Light),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 Text(
                     song.album.label(context),
-                    style = mono(11, Z.Zinc600),
+                    style = mono(11, Z.faint),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp),
@@ -255,24 +264,24 @@ private fun DockControls(
                 onClick = actions.shuffle,
                 size = 48,
                 iconSize = 20,
-                tint = if (ui.shuffled) Z.AccentLight else Z.Zinc600,
+                tint = if (ui.shuffled) Z.accentText else Z.faint,
             )
-            IconBtn(Icons.Prev, onClick = actions.prev, size = 68, iconSize = 30, tint = Z.Zinc300)
+            IconBtn(Icons.Prev, onClick = actions.prev, size = 68, iconSize = 30, tint = Z.body)
             IconBtn(
                 if (ui.isPlaying) Icons.Pause else Icons.Play,
                 onClick = actions.toggle,
                 size = 76,
                 iconSize = 30,
-                tint = Z.Bg,
-                background = Z.White,
+                tint = Z.onFg,
+                background = Z.fg,
             )
-            IconBtn(Icons.Next, onClick = actions.next, size = 68, iconSize = 30, tint = Z.Zinc300)
+            IconBtn(Icons.Next, onClick = actions.next, size = 68, iconSize = 30, tint = Z.body)
             IconBtn(
                 if (ui.repeatMode == RepeatMode.TRACK) Icons.RepeatOne else Icons.Repeat,
                 onClick = actions.repeat,
                 size = 48,
                 iconSize = 20,
-                tint = if (ui.repeatMode == RepeatMode.NONE) Z.Zinc600 else Z.AccentLight,
+                tint = if (ui.repeatMode == RepeatMode.NONE) Z.faint else Z.accentText,
             )
         }
     }
@@ -308,7 +317,7 @@ private fun DockQueue(ui: PlayerUi, actions: PlayerActions, lastTouch: Long, mod
                 Row(
                     Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (current) Z.Zinc900 else Color.Transparent)
+                        .background(if (current) Z.fill else Color.Transparent)
                         .clickable { actions.gotoQueue(i) }
                         .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -319,14 +328,14 @@ private fun DockQueue(ui: PlayerUi, actions: PlayerActions, lastTouch: Long, mod
                             Icon(
                                 if (ui.isPlaying) Icons.Play else Icons.Pause,
                                 null,
-                                tint = Z.AccentLight,
+                                tint = Z.accentText,
                                 modifier = Modifier.size(12.dp),
                             )
                         }
                     } else {
                         Text(
                             "%02d".format(i + 1),
-                            style = mono(11, Z.Zinc600),
+                            style = mono(11, Z.faint),
                             modifier = Modifier.width(34.dp),
                         )
                     }
@@ -334,19 +343,19 @@ private fun DockQueue(ui: PlayerUi, actions: PlayerActions, lastTouch: Long, mod
                         Text(
                             song.label(context),
                             style =
-                                if (current) sans(16, Z.AccentLight, FontWeight.Medium)
-                                else sans(16, if (i < ui.index) Z.Zinc500 else Z.Zinc100),
+                                if (current) sans(16, Z.accentText, FontWeight.Medium)
+                                else sans(16, if (i < ui.index) Z.muted else Z.text),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             song.artistLabel(context),
-                            style = sans(12, Z.Zinc500),
+                            style = sans(12, Z.muted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(formatTime(song.durationMs), style = mono(11, Z.Zinc600))
+                    Text(formatTime(song.durationMs), style = mono(11, Z.faint))
                 }
             }
         }
