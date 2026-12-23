@@ -1,0 +1,4 @@
+- Ícone novo: um A com o núcleo laranja, que também aparece na abertura do app
+- Rádio a partir da faixa: monta uma fila com músicas parecidas da sua biblioteca, sem internet (no player e no menu da faixa)
+- Edição de tags em lote: selecione várias faixas e mude álbum, artista, gênero, data ou capa de uma vez
+- A biblioteca aparece mais rápido ao abrir, sem mostrar "0 faixas" enquanto carrega

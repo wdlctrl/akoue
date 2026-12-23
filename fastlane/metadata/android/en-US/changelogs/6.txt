@@ -1,0 +1,4 @@
+- New icon: an A with an orange core, also shown while the app opens
+- Track radio: builds a queue of similar songs from your own library, offline (in the player and the track menu)
+- Batch tag editing: select several tracks and change album, artist, genre, date or cover at once
+- The library shows up faster on launch, without flashing "0 tracks" while it loads
