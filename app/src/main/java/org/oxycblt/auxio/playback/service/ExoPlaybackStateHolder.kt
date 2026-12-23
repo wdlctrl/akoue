@@ -266,6 +266,18 @@ class ExoPlaybackStateHolder(
         deferSave()
     }
 
+    override fun replaceAroundCurrent(songs: List<Song>, ack: StateAck.NewPlayback) {
+        parent = null
+        player.shuffleModeEnabled = false
+        val current = player.currentMediaItemIndex
+        player.removeMediaItems(current + 1, player.mediaItemCount)
+        player.removeMediaItems(0, current)
+        player.addMediaItems(songs.map { it.buildMediaItem() })
+        player.play()
+        playbackManager.ack(this, ack)
+        deferSave()
+    }
+
     override fun shuffled(shuffled: Boolean) {
         player.setShuffleModeEnabled(shuffled)
         if (player.shuffleModeEnabled) {

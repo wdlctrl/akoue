@@ -55,6 +55,14 @@ interface PlaybackStateHolder {
     fun newPlayback(command: PlaybackCommand)
 
     /**
+     * Replace everything in the queue except the current song, which goes on without a break.
+     *
+     * @param songs The songs to play after the current one, in order.
+     * @param ack The [StateAck] to return to [PlaybackStateManager].
+     */
+    fun replaceAroundCurrent(songs: List<Song>, ack: StateAck.NewPlayback)
+
+    /**
      * Update the playing state of the audio player.
      *
      * @param playing Whether the player should be playing audio.

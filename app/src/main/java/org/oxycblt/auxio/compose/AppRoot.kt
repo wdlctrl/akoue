@@ -265,6 +265,19 @@ fun AppRoot() {
         return true
     }
 
+    /** Replace the queue with songs similar to [s]. If it is already playing, it plays on. */
+    fun startRadio(s: Song) {
+        deleteScope.launch {
+            val songs = library.radio(s)
+            if (songs.size < 2) {
+                app.showToast(context.getString(R.string.ak_b_radio_empty))
+                return@launch
+            }
+            playback.playAround(songs)
+            app.showToast(context.getString(R.string.ak_b_radio_started, formatCount(songs.size)))
+        }
+    }
+
     fun deleteSong(s: Song) {
         deleteScope.launch {
             when (val r = SongDeleter.delete(context, s)) {
@@ -484,6 +497,7 @@ fun AppRoot() {
                         }
                     },
                     onQueue = { app.queueOpen = true },
+                    onRadio = { song?.let(::startRadio) },
                     onQuickAdd = { song?.let(::quickAdd) ?: false },
                     onOpenAlbum = { song?.let { app.push(Route.AlbumDetail(it.album)) } },
                     onOpenArtist = {
@@ -626,6 +640,7 @@ fun AppRoot() {
                                 playback.addToQueue(s)
                                 app.showToast(context.getString(R.string.ak_b_added_to_queue))
                             }
+                            SongAction.Radio -> startRadio(s)
                             SongAction.AddToPlaylist ->
                                 app.openDrawerFor(
                                     s,

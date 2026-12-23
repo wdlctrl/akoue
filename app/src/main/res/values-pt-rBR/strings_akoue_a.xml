@@ -2,6 +2,7 @@
 <resources>
     <string name="ak_a_play_next">tocar em seguida</string>
     <string name="ak_a_add_to_queue">adicionar à fila</string>
+    <string name="ak_a_radio">rádio desta faixa</string>
     <string name="ak_a_add_to_playlist">adicionar à playlist</string>
     <string name="ak_a_remove_from_this_playlist">remover desta playlist</string>
     <string name="ak_a_select_many">selecionar várias</string>

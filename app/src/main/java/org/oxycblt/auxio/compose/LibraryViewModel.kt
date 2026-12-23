@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.oxycblt.auxio.list.ListSettings
 import org.oxycblt.auxio.music.MusicRepository
 import org.oxycblt.auxio.music.resolve
@@ -49,6 +50,7 @@ import org.oxycblt.musikr.Genre
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.Playlist
 import org.oxycblt.musikr.Song
+import org.oxycblt.musikr.tag.Name
 import timber.log.Timber as L
 
 /** A directory that directly contains at least one song. */
@@ -369,6 +371,24 @@ constructor(
             lossless = song.format.isLossless,
         )
     }
+
+    /** Songs similar to [song], starting with it. Just [song] when nothing is similar. */
+    suspend fun radio(song: Song): List<Song> {
+        val songs = _snapshot.value.songs
+        return withContext(Dispatchers.Default) { Radio.build(song, songs) { radioFactsOf(it) } }
+    }
+
+    private fun radioFactsOf(song: Song) =
+        RadioFacts(
+            artists =
+                (song.artists + song.album.artists)
+                    .filter { it.name is Name.Known }
+                    .map { it.uid }
+                    .distinct(),
+            genres = Radio.genreWords(song.genres.mapNotNull { (it.name as? Name.Known)?.raw }),
+            year = song.date?.year,
+            folder = song.path.directory,
+        )
 
     private fun normalize(s: String) = s.foldAccents()
 }

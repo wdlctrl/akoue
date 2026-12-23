@@ -45,5 +45,6 @@
     <string name="ak_c_played_times">tocada %1$s</string>
     <string name="ak_c_playlist">playlist</string>
     <string name="ak_c_queue_button">[fila: %1$d/%2$d • +%3$d]</string>
+    <string name="ak_c_radio_button">[rádio]</string>
     <string name="ak_c_queue">fila</string>
 </resources>

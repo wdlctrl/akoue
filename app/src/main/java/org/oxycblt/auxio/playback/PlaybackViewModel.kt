@@ -435,6 +435,12 @@ constructor(
         playImpl(commandFactory.songs(songs, ShuffleMode.ON))
     }
 
+    /** Play [songs] in order. If the first one is already playing, it goes on without a break. */
+    fun playAround(songs: List<Song>) {
+        L.d("Playing ${songs.size} songs around the current one")
+        playbackManager.playAround(songs)
+    }
+
     private fun playImpl(command: PlaybackCommand?) {
         playbackManager.play(requireNotNull(command) { "Invalid playback parameters" })
     }

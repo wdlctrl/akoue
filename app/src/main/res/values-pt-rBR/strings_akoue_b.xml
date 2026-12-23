@@ -53,6 +53,8 @@
     <string name="ak_b_playlist_created">Playlist \"%1$s\" criada</string>
     <string name="ak_b_playlist_created_with">Criada \"%1$s\" (%2$s)</string>
     <string name="ak_b_will_play_next">Tocará em seguida</string>
+    <string name="ak_b_radio_empty">Nada parecido na biblioteca</string>
+    <string name="ak_b_radio_started">Rádio: %1$s faixas</string>
     <string name="ak_b_added_to_queue">Adicionada à fila</string>
     <string name="ak_b_removed_from_library">Removida da biblioteca</string>
     <string name="ak_b_undo">desfazer</string>

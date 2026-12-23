@@ -116,6 +116,14 @@ interface PlaybackStateManager {
     fun play(command: PlaybackCommand)
 
     /**
+     * Start new playback of [songs], in order. If the first one is the current song, it keeps
+     * playing from where it is and only the rest of the queue is replaced.
+     *
+     * @param songs The [Song]s to play. Does nothing if empty.
+     */
+    fun playAround(songs: List<Song>)
+
+    /**
      * Go to the next [Song] in the queue. Will go to the first [Song] in the queue if there is no
      * [Song] ahead to skip to.
      */
@@ -454,6 +462,19 @@ class PlaybackStateManagerImpl @Inject constructor() : PlaybackStateManager {
         // Played something, so we are initialized now
         isInitialized = true
         stateHolder.newPlayback(command)
+    }
+
+    @Synchronized
+    override fun playAround(songs: List<Song>) {
+        val first = songs.firstOrNull() ?: return
+        if (currentSong != first) {
+            play(QueueCommand(songs))
+            return
+        }
+        val stateHolder = stateHolder ?: return
+        L.d("Replacing the queue around the current song with ${songs.size} songs")
+        isInitialized = true
+        stateHolder.replaceAroundCurrent(songs.drop(1), StateAck.NewPlayback)
     }
 
     // --- QUEUE FUNCTIONS ---

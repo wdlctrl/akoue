@@ -196,6 +196,7 @@ fun NowPlayingScreen(
     onClose: () -> Unit,
     onAdd: () -> Unit,
     onQueue: () -> Unit,
+    onRadio: () -> Unit,
     /** Double tap on the cover; true when the song was added (the cover pulses). */
     onQuickAdd: () -> Boolean,
     onOpenAlbum: () -> Unit,
@@ -395,13 +396,14 @@ fun NowPlayingScreen(
 
         Row(
             Modifier.fillMaxWidth().padding(top = 14.dp),
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         ) {
             val remaining = (ui.queue.size - ui.index - 1).coerceAtLeast(0)
             ConsoleButton(
                 stringResource(R.string.ak_c_queue_button, ui.index + 1, ui.queue.size, remaining),
                 onClick = onQueue,
             )
+            ConsoleButton(stringResource(R.string.ak_c_radio_button), onClick = onRadio)
         }
     }
 }

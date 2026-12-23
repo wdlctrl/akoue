@@ -62,6 +62,8 @@ sealed interface SongAction {
 
     data object Queue : SongAction
 
+    data object Radio : SongAction
+
     data object AddToPlaylist : SongAction
 
     data object GoToAlbum : SongAction
@@ -104,6 +106,7 @@ fun SongMenuContent(menu: SongMenu, onAction: (SongAction) -> Unit) {
             "menu" -> {
                 MenuItem(stringResource(R.string.ak_a_play_next)) { onAction(SongAction.PlayNext) }
                 MenuItem(stringResource(R.string.ak_a_add_to_queue)) { onAction(SongAction.Queue) }
+                MenuItem(stringResource(R.string.ak_a_radio)) { onAction(SongAction.Radio) }
                 MenuItem(stringResource(R.string.ak_a_add_to_playlist)) {
                     onAction(SongAction.AddToPlaylist)
                 }
