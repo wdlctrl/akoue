@@ -94,11 +94,12 @@ class ExoPlaybackStateHolder(
 
     fun attach() {
         playbackManager.registerStateHolder(this)
-        musicRepository.addUpdateListener(this)
         player.addListener(this)
         replayGainProcessor.attach()
         playbackSettings.registerListener(this)
         imageSettings.registerListener(this)
+        // Last: with a library already loaded, this starts any pending playback right away.
+        musicRepository.addUpdateListener(this)
     }
 
     fun release() {

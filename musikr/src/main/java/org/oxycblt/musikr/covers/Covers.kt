@@ -39,6 +39,12 @@ interface Covers<T : Cover> {
      * @return a [CoverResult] indicating whether the cover was found or not
      */
     suspend fun obtain(id: String): CoverResult<T>
+
+    /**
+     * Like [obtain], but may skip checking that the cover still exists when that is slow, in which
+     * case opening it can fail. For showing a cached library before the real index runs.
+     */
+    suspend fun peek(id: String): CoverResult<T> = obtain(id)
 }
 
 /**

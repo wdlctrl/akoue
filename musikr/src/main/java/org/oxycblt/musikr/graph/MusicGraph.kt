@@ -307,12 +307,13 @@ private class MusicGraphBuilderImpl : MusicGraph.Builder {
             vertex.artistVertices = vertex.artistVertices.distinct().toMutableList()
             vertex.genreVertices = vertex.genreVertices.distinct().toMutableList()
 
+            if (playlistVertices.isEmpty()) return@forEach
+            val v363Pointer = SongPointer.UID(entry.key)
+            val v400Pointer = SongPointer.UID(entry.value.preSong.v400Uid)
+            val v401Pointer = SongPointer.UID(entry.value.preSong.v401Uid)
             playlistVertices.forEach {
-                val v363Pointer = SongPointer.UID(entry.key)
                 it.pointerMap[v363Pointer]?.forEach { index -> it.songVertices[index] = vertex }
-                val v400Pointer = SongPointer.UID(entry.value.preSong.v400Uid)
                 it.pointerMap[v400Pointer]?.forEach { index -> it.songVertices[index] = vertex }
-                val v401Pointer = SongPointer.UID(entry.value.preSong.v401Uid)
                 it.pointerMap[v401Pointer]?.forEach { index -> it.songVertices[index] = vertex }
             }
         }

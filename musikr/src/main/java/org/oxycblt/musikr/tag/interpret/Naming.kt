@@ -51,7 +51,16 @@ data object SimpleNaming : Naming() {
     override fun name(raw: String, sort: String?): Name.Known = SimpleKnownName(raw, sort)
 }
 
-private val collator: Collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+private val baseCollator: Collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+
+/** One collator per thread: names are built in parallel, and a shared one would serialize them. */
+private val threadCollator =
+    object : ThreadLocal<Collator>() {
+        override fun initialValue() = baseCollator.clone() as Collator
+    }
+
+private val collator: Collator
+    get() = threadCollator.get()!!
 
 /**
  * One "Any-Latin" transliterator per thread (they are costly to build and not documented as
@@ -76,6 +85,10 @@ private fun String.isLatin() = all { it.code < 0x250 }
 
 private val punctRegex by lazy { Regex("[\\p{Punct}+]") }
 
+/** [replace] with [punctRegex], skipping the regex for names that plainly have no punctuation. */
+private fun String.replacePunct(replacement: String) =
+    if (all { it.isLetterOrDigit() || it == ' ' }) this else replace(punctRegex, replacement)
+
 // TODO: Consider how you want to handle whitespace and "gaps" in names.
 
 /**
@@ -89,7 +102,7 @@ private data class SimpleKnownName(override val raw: String, override val sort: 
 
     private fun parseToken(name: String): Token {
         // Remove excess punctuation from the string, as those usually aren't considered in sorting.
-        val stripped = name.replace(punctRegex, "").trim().ifEmpty { name }
+        val stripped = name.replacePunct("").trim().ifEmpty { name }
         val collationKey = collator.getCollationKey(stripped)
         // Always use lexicographic mode since we aren't parsing any numeric components
         return Token(collationKey, Token.Type.LEXICOGRAPHIC)
@@ -112,7 +125,7 @@ private data class IntelligentKnownName(override val raw: String, override val s
             name
                 // Replace punctuation with spaces to create token boundaries, improving
                 // sorting of names like "15-9" vs "15-10".
-                .replace(punctRegex, " ")
+                .replacePunct(" ")
                 .let { it.ifBlank { name } }
                 .run {
                     // Strip any english articles like "the" or "an" from the start, as music
@@ -135,25 +148,29 @@ private data class IntelligentKnownName(override val raw: String, override val s
         // To properly compare numeric components in names, we have to split them up into
         // individual lexicographic and numeric tokens and then individually compare them
         // with special logic.
-        return TOKEN_REGEX.findAll(stripped).mapTo(mutableListOf()) { match ->
-            // Remove excess whitespace where possible
-            val token = match.value.trim().ifEmpty { match.value }
-            val collationKey: CollationKey
-            val type: Token.Type
-            // Separate each token into their numeric and lexicographic counterparts.
-            if (token.first().isDigit()) {
-                // The digit string comparison breaks with preceding zero digits, remove those
-                val digits =
-                    token.trimStart { Character.getNumericValue(it) == 0 }.ifEmpty { token }
-                // Other languages have other types of digit strings, still use collation keys
-                collationKey = collator.getCollationKey(digits)
-                type = Token.Type.NUMERIC
-            } else {
-                collationKey = collator.getCollationKey(token)
-                type = Token.Type.LEXICOGRAPHIC
-            }
-            Token(collationKey, type)
+        if (stripped.isNotEmpty() && stripped.none { it.isDigit() }) {
+            return listOf(parseToken(stripped))
         }
+        return TOKEN_REGEX.findAll(stripped).mapTo(mutableListOf()) { parseToken(it.value) }
+    }
+
+    private fun parseToken(value: String): Token {
+        // Remove excess whitespace where possible
+        val token = value.trim().ifEmpty { value }
+        val collationKey: CollationKey
+        val type: Token.Type
+        // Separate each token into their numeric and lexicographic counterparts.
+        if (token.first().isDigit()) {
+            // The digit string comparison breaks with preceding zero digits, remove those
+            val digits = token.trimStart { Character.getNumericValue(it) == 0 }.ifEmpty { token }
+            // Other languages have other types of digit strings, still use collation keys
+            collationKey = collator.getCollationKey(digits)
+            type = Token.Type.NUMERIC
+        } else {
+            collationKey = collator.getCollationKey(token)
+            type = Token.Type.LEXICOGRAPHIC
+        }
+        return Token(collationKey, type)
     }
 
     companion object {

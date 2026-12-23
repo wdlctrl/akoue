@@ -18,6 +18,7 @@
 
 package org.oxycblt.musikr.tag.interpret
 
+import java.util.concurrent.ConcurrentHashMap
 import org.oxycblt.musikr.Interpretation
 import org.oxycblt.musikr.Music
 import org.oxycblt.musikr.fs.File
@@ -33,6 +34,7 @@ import org.oxycblt.musikr.tag.parse.ParsedTags
 import org.oxycblt.musikr.util.toUuidOrNull
 import org.oxycblt.musikr.util.update
 
+/** Safe to call from several threads at once. */
 internal interface TagInterpreter {
     fun interpret(song: RawSong): PreSong
 
@@ -42,6 +44,27 @@ internal interface TagInterpreter {
 }
 
 private class TagInterpreterImpl(private val interpretation: Interpretation) : TagInterpreter {
+    // Every song repeats the artists, album and genres of its neighbors, and each one costs
+    // collation keys and a hash to build. An interpreter lives for a single load, so these do too.
+    private val preArtists = ConcurrentHashMap<PreArtistKey, PreArtist>()
+    private val preAlbums = ConcurrentHashMap<PreAlbumKey, PreAlbum>()
+    private val preGenres = ConcurrentHashMap<String, PreGenre>()
+
+    private data class PreArtistKey(
+        val musicBrainzId: String?,
+        val rawName: String?,
+        val sortName: String?,
+    )
+
+    private data class PreAlbumKey(
+        val musicBrainzId: String?,
+        val rawName: String?,
+        val sortName: String?,
+        val releaseTypes: List<String>,
+        val individualPreArtists: List<PreArtist>,
+        val albumPreArtists: List<PreArtist>,
+    )
+
     override fun interpret(song: RawSong): PreSong {
         val individualPreArtists =
             makePreArtists(
@@ -165,19 +188,31 @@ private class TagInterpreterImpl(private val interpretation: Interpretation) : T
         interpretation: Interpretation,
     ): PreAlbum {
         val name = parsedTags.albumName ?: deviceFile.path.directory.name
-        return PreAlbum(
-            musicBrainzId = parsedTags.albumMusicBrainzId?.toUuidOrNull(),
-            name = interpretation.naming.name(name, parsedTags.albumSortName, Placeholder.ALBUM),
-            rawName = name,
-            releaseType =
-                ReleaseType.parse(interpretation.separators.split(parsedTags.releaseTypes))
-                    ?: ReleaseType.Album(null),
-            preArtists =
-                PreArtistsFrom.Album(albumPreArtists).takeIf { it.preArtists.isNotEmpty() }
-                    ?: PreArtistsFrom.Individual(
-                        individualPreArtists.ifEmpty { listOf(unknownPreArtist()) },
-                    ),
-        )
+        val key =
+            PreAlbumKey(
+                parsedTags.albumMusicBrainzId,
+                name,
+                parsedTags.albumSortName,
+                parsedTags.releaseTypes,
+                individualPreArtists.takeIf { albumPreArtists.isEmpty() }.orEmpty(),
+                albumPreArtists,
+            )
+        return preAlbums.getOrPut(key) {
+            PreAlbum(
+                musicBrainzId = parsedTags.albumMusicBrainzId?.toUuidOrNull(),
+                name =
+                    interpretation.naming.name(name, parsedTags.albumSortName, Placeholder.ALBUM),
+                rawName = name,
+                releaseType =
+                    ReleaseType.parse(interpretation.separators.split(parsedTags.releaseTypes))
+                        ?: ReleaseType.Album(null),
+                preArtists =
+                    PreArtistsFrom.Album(albumPreArtists).takeIf { it.preArtists.isNotEmpty() }
+                        ?: PreArtistsFrom.Individual(
+                            individualPreArtists.ifEmpty { listOf(unknownPreArtist()) },
+                        ),
+            )
+        }
     }
 
     private fun makePreArtists(
@@ -199,11 +234,11 @@ private class TagInterpreterImpl(private val interpretation: Interpretation) : T
         rawName: String?,
         sortName: String?,
         interpretation: Interpretation,
-    ): PreArtist {
-        val name = interpretation.naming.name(rawName, sortName, Placeholder.ARTIST)
-        val musicBrainzId = musicBrainzId?.toUuidOrNull()
-        return PreArtist(musicBrainzId, name, rawName)
-    }
+    ): PreArtist =
+        preArtists.getOrPut(PreArtistKey(musicBrainzId, rawName, sortName)) {
+            val name = interpretation.naming.name(rawName, sortName, Placeholder.ARTIST)
+            PreArtist(musicBrainzId?.toUuidOrNull(), name, rawName)
+        }
 
     private fun unknownPreArtist() = PreArtist(null, Name.Unknown(Placeholder.ARTIST), null)
 
@@ -217,8 +252,10 @@ private class TagInterpreterImpl(private val interpretation: Interpretation) : T
         return genreNames.map { makePreGenre(it, interpretation) }
     }
 
-    private fun makePreGenre(rawName: String?, interpretation: Interpretation) =
-        PreGenre(interpretation.naming.name(rawName, null, Placeholder.GENRE), rawName)
+    private fun makePreGenre(rawName: String, interpretation: Interpretation) =
+        preGenres.getOrPut(rawName) {
+            PreGenre(interpretation.naming.name(rawName, null, Placeholder.GENRE), rawName)
+        }
 
     private fun unknownPreGenre() = PreGenre(Name.Unknown(Placeholder.GENRE), null)
 }

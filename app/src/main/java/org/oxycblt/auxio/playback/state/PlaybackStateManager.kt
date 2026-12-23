@@ -429,7 +429,8 @@ class PlaybackStateManagerImpl @Inject constructor() : PlaybackStateManager {
                 null,
             )
         }
-        pendingDeferredPlayback?.let(stateHolder::handleDeferred)
+        // A pending deferred action is left to requestAction, which the holder calls once it has
+        // attached fully. Handling it here too would run it twice when a library is already loaded.
     }
 
     @Synchronized

@@ -41,9 +41,13 @@ import org.oxycblt.musikr.metadata.Metadata
 class ChainedCovers<R : Cover, T : R>(vararg many: Covers<out T>) : Covers<R> {
     private val _many = many
 
-    override suspend fun obtain(id: String): CoverResult<R> {
+    override suspend fun obtain(id: String) = firstHit { it.obtain(id) }
+
+    override suspend fun peek(id: String) = firstHit { it.peek(id) }
+
+    private inline fun firstHit(query: (Covers<out T>) -> CoverResult<out T>): CoverResult<R> {
         for (covers in _many) {
-            val result = covers.obtain(id)
+            val result = query(covers)
             if (result is CoverResult.Hit) {
                 return CoverResult.Hit(result.cover)
             }
@@ -71,6 +75,8 @@ class MutableChainedCovers<R : Cover, T : R>(vararg many: MutableCovers<out T>) 
     private val _many = many
 
     override suspend fun obtain(id: String): CoverResult<R> = inner.obtain(id)
+
+    override suspend fun peek(id: String): CoverResult<R> = inner.peek(id)
 
     override suspend fun create(file: File, metadata: Metadata): CoverResult<R> {
         for (cover in _many) {

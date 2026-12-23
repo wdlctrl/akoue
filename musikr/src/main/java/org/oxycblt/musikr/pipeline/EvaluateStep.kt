@@ -19,19 +19,27 @@
 package org.oxycblt.musikr.pipeline
 
 import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import org.oxycblt.musikr.BuildConfig
 import org.oxycblt.musikr.Config
 import org.oxycblt.musikr.Interpretation
 import org.oxycblt.musikr.MutableLibrary
 import org.oxycblt.musikr.graph.MusicGraph
 import org.oxycblt.musikr.model.LibraryFactory
+import org.oxycblt.musikr.playlist.PlaylistFile
 import org.oxycblt.musikr.playlist.db.StoredPlaylists
 import org.oxycblt.musikr.playlist.interpret.PlaylistInterpreter
 import org.oxycblt.musikr.tag.interpret.TagInterpreter
 
 internal interface EvaluateStep {
     suspend fun evaluate(extractedMusic: Channel<Extracted>): MutableLibrary
+
+    /** Evaluate music that is already all in memory, as fast as possible. */
+    suspend fun evaluate(songs: List<RawSong>, playlists: List<PlaylistFile>): MutableLibrary
 
     companion object {
         fun new(context: Context, config: Config, interpretation: Interpretation): EvaluateStep =
@@ -71,5 +79,28 @@ private class EvaluateStepImpl(
         }
 
         return libraryFactory.create(graph, storedPlaylists, playlistInterpreter)
+    }
+
+    override suspend fun evaluate(
+        songs: List<RawSong>,
+        playlists: List<PlaylistFile>,
+    ): MutableLibrary = coroutineScope {
+        // Interpreting tags is most of the work and each song stands on its own. The graph is not
+        // thread-safe, so it is still filled in order, by this coroutine alone.
+        val preSongs =
+            songs
+                .chunked(CHUNK_SIZE)
+                .map { chunk ->
+                    async(Dispatchers.Default) { chunk.map { tagInterpreter.interpret(it) } }
+                }
+                .awaitAll()
+        val builder = MusicGraph.builder()
+        preSongs.forEach { chunk -> chunk.forEach(builder::add) }
+        playlists.forEach { builder.add(playlistInterpreter.interpret(it)) }
+        libraryFactory.create(builder.build(), storedPlaylists, playlistInterpreter)
+    }
+
+    private companion object {
+        const val CHUNK_SIZE = 128
     }
 }

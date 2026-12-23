@@ -26,8 +26,13 @@ package org.oxycblt.musikr.util
  * @return One or more [String]s split by the selector.
  */
 internal inline fun String.splitEscaped(selector: (Char) -> Boolean): List<String> {
+    if (none { selector(it) }) {
+        // Nothing to split nor unescape. This is nearly every tag of every song.
+        return if (isEmpty()) emptyList() else listOf(this)
+    }
+
     val split = mutableListOf<String>()
-    var currentString = ""
+    val currentString = StringBuilder()
     var i = 0
 
     while (i < length) {
@@ -37,8 +42,8 @@ internal inline fun String.splitEscaped(selector: (Char) -> Boolean): List<Strin
         if (selector(a)) {
             // Non-escaped separator, split the string here, making sure any stray whitespace
             // is removed.
-            split.add(currentString)
-            currentString = ""
+            split.add(currentString.toString())
+            currentString.setLength(0)
             i++
             continue
         }
@@ -46,18 +51,18 @@ internal inline fun String.splitEscaped(selector: (Char) -> Boolean): List<Strin
         if (b != null && a == '\\' && selector(b)) {
             // Is an escaped character, add the non-escaped variant and skip two
             // characters to move on to the next one.
-            currentString += b
+            currentString.append(b)
             i += 2
         } else {
             // Non-escaped, increment normally.
-            currentString += a
+            currentString.append(a)
             i++
         }
     }
 
     if (currentString.isNotEmpty()) {
         // Had an in-progress split string that is now terminated, add it.
-        split.add(currentString)
+        split.add(currentString.toString())
     }
 
     return split

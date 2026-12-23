@@ -75,6 +75,14 @@ class FSCovers(private val context: Context) : Covers<FDCover> {
             CoverResult.Miss()
         }
     }
+
+    // Opening the file means a round trip to the storage provider, for every single cover.
+    override suspend fun peek(id: String): CoverResult<FDCover> =
+        if (id.startsWith(PREFIX)) {
+            CoverResult.Hit(FolderCoverImpl(context, id.substring(PREFIX.length).toUri()))
+        } else {
+            CoverResult.Miss()
+        }
 }
 
 /**
@@ -93,6 +101,8 @@ class MutableFSCovers(private val context: Context) : MutableCovers<FDCover> {
     private val inner = FSCovers(context)
 
     override suspend fun obtain(id: String): CoverResult<FDCover> = inner.obtain(id)
+
+    override suspend fun peek(id: String): CoverResult<FDCover> = inner.peek(id)
 
     override suspend fun create(file: File, metadata: Metadata): CoverResult<FDCover> {
         // Since DeviceFiles is a streaming API, we have to wait for the current recursive

@@ -37,9 +37,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import coil3.ImageLoader
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.compose.AppRoot
 import org.oxycblt.auxio.compose.LocalImageLoader
 import org.oxycblt.auxio.compose.ThemeMode
@@ -47,6 +50,7 @@ import org.oxycblt.auxio.compose.UiPrefs
 import org.oxycblt.auxio.compose.theme.DarkColors
 import org.oxycblt.auxio.compose.theme.LightColors
 import org.oxycblt.auxio.compose.theme.ZTheme
+import org.oxycblt.auxio.music.MusicRepository
 import org.oxycblt.auxio.playback.PlaybackViewModel
 import org.oxycblt.auxio.playback.state.DeferredPlayback
 import timber.log.Timber as L
@@ -56,6 +60,7 @@ import timber.log.Timber as L
 class MainActivity : ComponentActivity() {
     private val playbackModel: PlaybackViewModel by viewModels()
     @Inject lateinit var imageLoader: ImageLoader
+    @Inject lateinit var musicRepository: MusicRepository
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -64,6 +69,8 @@ class MainActivity : ComponentActivity() {
         UiPrefs.init(this)
         applyTheme(UiPrefs.theme.isLight(this))
         super.onCreate(savedInstanceState)
+        // The service only comes up after the first frame. Have the library ready by then.
+        lifecycleScope.launch(Dispatchers.IO) { musicRepository.preload() }
         setContent {
             val light = UiPrefs.theme.isLight(isSystemInDarkTheme())
             LaunchedEffect(light) { applyTheme(light) }

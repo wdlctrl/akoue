@@ -23,13 +23,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import org.oxycblt.musikr.covers.Cover
 import org.oxycblt.musikr.covers.CoverResult
 import org.oxycblt.musikr.pipeline.EvaluateStep
 import org.oxycblt.musikr.pipeline.ExploreStep
 import org.oxycblt.musikr.pipeline.Explored
 import org.oxycblt.musikr.pipeline.ExtractStep
 import org.oxycblt.musikr.pipeline.Extracted
-import org.oxycblt.musikr.pipeline.RawPlaylist
 import org.oxycblt.musikr.pipeline.RawSong
 import org.oxycblt.musikr.util.merge
 import org.oxycblt.musikr.util.tryAsyncWith
@@ -161,28 +161,29 @@ private class MusikrImpl(
         withContext(Dispatchers.IO) {
             val storage = config.storage
             val cached = storage.cache.readAll() ?: return@withContext null
-            val items = Channel<Extracted>(Channel.UNLIMITED)
+            // Songs of an album usually share one cover: look each up once.
+            val covers = HashMap<String, Cover?>()
+            val songs = ArrayList<RawSong>(cached.size)
             for (file in cached) {
                 val audio = file.audio ?: continue
                 val cover =
                     audio.coverId?.let { id ->
-                        when (val result = storage.covers.obtain(id)) {
-                            is CoverResult.Hit -> result.cover
-                            // A cover went missing: show the song without it for now, the real
-                            // index that follows brings it back. Giving up on the whole cache
-                            // here made every start a full index whenever one cover was gone,
-                            // and one always is when two files share the same tags: the library
-                            // keeps one of them, and the cover cleanup deletes the other's.
-                            is CoverResult.Miss -> null
+                        covers.getOrPut(id) {
+                            when (val result = storage.covers.peek(id)) {
+                                is CoverResult.Hit -> result.cover
+                                // A cover went missing: show the song without it for now, the real
+                                // index that follows brings it back. Giving up on the whole cache
+                                // here made every start a full index whenever one cover was gone,
+                                // and one always is when two files share the same tags: the library
+                                // keeps one of them, and the cover cleanup deletes the other's.
+                                is CoverResult.Miss -> null
+                            }
                         }
                     }
-                items.send(RawSong(file.file, audio.properties, audio.tags, cover, file.addedMs))
+                songs.add(RawSong(file.file, audio.properties, audio.tags, cover, file.addedMs))
             }
-            for (playlist in storage.storedPlaylists.read()) {
-                items.send(RawPlaylist(playlist))
-            }
-            items.close()
-            LibraryResultImpl(config, evaluateStep.evaluate(items))
+            val playlists = storage.storedPlaylists.read()
+            LibraryResultImpl(config, evaluateStep.evaluate(songs, playlists))
         }
 }
 

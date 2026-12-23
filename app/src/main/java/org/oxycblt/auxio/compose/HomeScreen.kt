@@ -124,6 +124,11 @@ fun HomeScreen(
     // Tabs may be hidden in settings while we were on the last page.
     val page = pager.currentPage.coerceAtMost(tabs.lastIndex)
     val scope = rememberCoroutineScope()
+    // The library is on its way: say nothing rather than flash "0 tracks" and "nothing here".
+    // The unfiltered list follows the snapshot a moment later, so wait for that one too.
+    val listPending =
+        filtered.query.isEmpty() && filtered.songs.isEmpty() && snapshot.songs.isNotEmpty()
+    val loading = (!snapshot.loaded && indexingLabel == null) || listPending
 
     Column(Modifier.fillMaxSize()) {
         // Status line: "● INDEX: 1.500 FAIXAS"
@@ -140,7 +145,12 @@ fun HomeScreen(
             )
             ConsoleLabel(
                 indexingLabel
-                    ?: stringResource(R.string.ak_c_index_tracks, formatCount(snapshot.totalSongs)),
+                    ?: if (loading) ""
+                    else
+                        stringResource(
+                            R.string.ak_c_index_tracks,
+                            formatCount(snapshot.totalSongs),
+                        ),
                 Modifier.padding(start = 8.dp).weight(1f),
             )
             IconBtn(
@@ -167,7 +177,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    counterFor(tabs[page], snapshot, filtered),
+                    if (loading) "" else counterFor(tabs[page], snapshot, filtered),
                     style = mono(11, Z.muted).copy(letterSpacing = 0.8.sp),
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
@@ -215,6 +225,7 @@ fun HomeScreen(
             beyondViewportPageCount = 1,
             key = { tabs[it].name },
         ) { index ->
+            if (loading) return@HorizontalPager
             when (tabs[index]) {
                 HomeTab.TRACKS -> TracksPage(filtered, currentSong, actions)
                 HomeTab.ALBUMS ->
@@ -330,7 +341,8 @@ private fun TracksPage(filtered: FilteredLibrary, currentSong: Song?, actions: H
     val plays = LocalPlays.current
     val sort = UiPrefs.songSort
     val songs =
-        remember(filtered.songs, plays, sort) {
+        // Play counts change often and only matter to one of the orders.
+        remember(filtered.songs, plays.takeIf { sort == SongSort.PLAYS }, sort) {
             val byTitle = compareBy<Song> { it.name }
             val byAlbum = compareBy<Song>({ it.album.name }, { it.disc?.number }, { it.track })
             when (sort) {

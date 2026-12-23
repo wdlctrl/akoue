@@ -74,6 +74,8 @@ data class LibrarySnapshot(
     val facts: Map<Song, SongFacts> = emptyMap(),
     /** Songs removed from the library by the user (still on disk). */
     val hidden: Set<Song> = emptySet(),
+    /** False until the first library arrives: empty lists mean "not yet", not "nothing". */
+    val loaded: Boolean = false,
 ) {
     val totalSongs: Int
         get() = songs.size
@@ -126,7 +128,9 @@ constructor(
 
     @OptIn(FlowPreview::class)
     val filtered: StateFlow<FilteredLibrary> =
-        combine(_snapshot, _query.debounce(40), plays) { snap, q, p -> filter(snap, q, p) }
+        combine(_snapshot, _query.debounce { if (it.isEmpty()) 0L else 40L }, plays) { snap, q, p ->
+                filter(snap, q, p)
+            }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 viewModelScope,
@@ -222,6 +226,23 @@ constructor(
                         }
                         .sortedBy { it.fullPath.lowercase() }
 
+                // The search index below takes longer than everything above. On the first load, put
+                // the lists on screen without waiting for it.
+                if (!_snapshot.value.loaded) {
+                    ensureActive()
+                    _snapshot.value =
+                        LibrarySnapshot(
+                            songs,
+                            albums,
+                            artists,
+                            playlists,
+                            folders,
+                            genres,
+                            hidden = hidden,
+                            loaded = true,
+                        )
+                }
+
                 val keys = songs.associateWith { song ->
                     normalize(
                         buildString {
@@ -265,6 +286,7 @@ constructor(
                         folderKeys,
                         hidden = hidden,
                         facts = facts,
+                        loaded = true,
                     )
             }
     }
