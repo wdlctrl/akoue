@@ -286,23 +286,25 @@ object UiPrefs {
             )
         }
     }
+}
 
-    /** Stored as "TRACKS:1,ALBUMS:0,...". Unknown entries are dropped, new tabs are appended. */
-    private fun parseTabs(raw: String?): List<TabEntry> {
-        val parsed =
-            raw.orEmpty()
-                .split(',')
-                .mapNotNull { part ->
-                    val (name, flag) =
-                        part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
-                    val tab =
-                        runCatching { HomeTab.valueOf(name) }.getOrNull() ?: return@mapNotNull null
-                    TabEntry(tab, flag == "1")
-                }
-                .distinctBy { it.tab }
-        val missing =
-            HomeTab.entries.filter { t -> parsed.none { it.tab == t } }.map { TabEntry(it, true) }
-        val all = parsed + missing
-        return if (all.none { it.visible }) all.map { it.copy(visible = true) } else all
-    }
+/**
+ * Read the saved home tabs ("TRACKS:1,ALBUMS:0"), skipping what is broken or unknown and adding
+ * tabs that are missing. If all of them are hidden, all are shown.
+ */
+internal fun parseTabs(raw: String?): List<TabEntry> {
+    val parsed =
+        raw.orEmpty()
+            .split(',')
+            .mapNotNull { part ->
+                val (name, flag) = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+                val tab =
+                    runCatching { HomeTab.valueOf(name) }.getOrNull() ?: return@mapNotNull null
+                TabEntry(tab, flag == "1")
+            }
+            .distinctBy { it.tab }
+    val missing =
+        HomeTab.entries.filter { t -> parsed.none { it.tab == t } }.map { TabEntry(it, true) }
+    val all = parsed + missing
+    return if (all.none { it.visible }) all.map { it.copy(visible = true) } else all
 }

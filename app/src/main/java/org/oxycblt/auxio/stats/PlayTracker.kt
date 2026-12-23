@@ -47,13 +47,8 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
     private var checkJob: Job? = null
 
     private var song: Song? = null
-    private var listenedMs = 0L
-    private var counted = false
-
-    /** Open listening segment, if the player is advancing. */
-    private var progression: Progression? = null
-    private var segmentStartPos = 0L
-    private var segmentStartRealtime = 0L
+    private val counter =
+        PlayCounter(SystemClock::elapsedRealtime) { song?.let(playStats::recordPlay) }
 
     fun attach() {
         playbackManager.addListener(this)
@@ -62,7 +57,7 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
 
     fun release() {
         playbackManager.removeListener(this)
-        closeSegment()
+        counter.settle()
         scope.cancel()
     }
 
@@ -78,26 +73,13 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
     ) = sync()
 
     override fun onProgressionChanged(progression: Progression) {
-        val before = this.progression?.calculateElapsedPositionMs()
         sync()
-        val now = progression.calculateElapsedPositionMs()
-        // Close the old segment first so its time goes to the listen it belongs to.
-        closeSegment()
-        // Same song restarted from the top (repeat one, or "previous" on the same song): a new
-        // listen begins once the previous one was already counted.
-        if (
-            counted && before != null && now < RESTART_WINDOW_MS && before > now + RESTART_WINDOW_MS
-        ) {
-            listenedMs = 0
-            counted = false
-        }
-        openSegment(progression)
+        counter.update(progression.isPlaying, progression::calculateElapsedPositionMs)
         scheduleCheck()
     }
 
     override fun onSessionEnded() {
-        closeSegment()
-        progression = null
+        counter.stop()
         checkJob?.cancel()
     }
 
@@ -105,65 +87,26 @@ constructor(private val playbackManager: PlaybackStateManager, private val playS
     private fun sync() {
         val current = playbackManager.currentSong
         if (current == song) return
-        closeSegment()
+        // While [song] is still the old one, so a play counted here goes to it.
+        counter.settle()
         song = current
-        listenedMs = 0
-        counted = false
-        openSegment(playbackManager.progression)
+        val progression = playbackManager.progression
+        counter.start(
+            current?.durationMs,
+            progression.isPlaying,
+            progression::calculateElapsedPositionMs,
+        )
         scheduleCheck()
-    }
-
-    private fun openSegment(progression: Progression) {
-        this.progression = progression.takeIf { it.isPlaying }
-        segmentStartPos = progression.calculateElapsedPositionMs()
-        segmentStartRealtime = SystemClock.elapsedRealtime()
-    }
-
-    private fun closeSegment() {
-        val p = progression ?: return
-        val heard = p.calculateElapsedPositionMs() - segmentStartPos
-        val wall = SystemClock.elapsedRealtime() - segmentStartRealtime
-        // Never trust more than the wall clock time that passed (guards odd position jumps).
-        listenedMs += heard.coerceIn(0, wall + SLACK_MS)
-        segmentStartPos = p.calculateElapsedPositionMs()
-        segmentStartRealtime = SystemClock.elapsedRealtime()
-        checkCount()
-    }
-
-    private fun threshold(song: Song): Long? {
-        if (song.durationMs < MIN_DURATION_MS) return null
-        return minOf(song.durationMs / 2, MAX_THRESHOLD_MS)
-    }
-
-    private fun checkCount() {
-        val s = song ?: return
-        if (counted) return
-        val needed = threshold(s) ?: return
-        if (listenedMs >= needed) {
-            counted = true
-            playStats.recordPlay(s)
-        }
     }
 
     /** While playing, wake up exactly when the threshold should be reached. */
     private fun scheduleCheck() {
         checkJob?.cancel()
-        val s = song ?: return
-        if (counted || progression == null) return
-        val needed = threshold(s) ?: return
-        val openMs = (progression?.calculateElapsedPositionMs() ?: 0) - segmentStartPos
-        val remaining = needed - listenedMs - openMs.coerceAtLeast(0)
+        val remaining = counter.remainingMs() ?: return
         checkJob = scope.launch {
-            delay(remaining.coerceAtLeast(0) + 250)
-            closeSegment()
-            if (!counted) scheduleCheck()
+            delay(remaining + 250)
+            counter.settle()
+            scheduleCheck()
         }
-    }
-
-    private companion object {
-        const val MIN_DURATION_MS = 30_000L
-        const val MAX_THRESHOLD_MS = 4 * 60_000L
-        const val RESTART_WINDOW_MS = 3_000L
-        const val SLACK_MS = 2_000L
     }
 }

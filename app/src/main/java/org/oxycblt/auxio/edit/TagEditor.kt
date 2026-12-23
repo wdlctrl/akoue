@@ -69,15 +69,8 @@ constructor(
         data class Failed(val reason: String) : Result
     }
 
-    private class PendingFix(
-        val path: String,
-        val oldUid: Music.UID,
-        /** Every playlist that had the song, with its full song order before the edit. */
-        val playlists: List<Pair<Music.UID, List<Music.UID>>>,
-    )
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val pending = mutableListOf<PendingFix>()
+    private val pending = mutableListOf<PlaylistRelink.Fix<Music.UID>>()
 
     init {
         musicRepository.addUpdateListener(this)
@@ -247,7 +240,7 @@ constructor(
             }
 
             synchronized(pending) {
-                pending.add(PendingFix(song.path.resolve(context), song.uid, playlists))
+                pending.add(PlaylistRelink.Fix(song.path.resolve(context), song.uid, playlists))
             }
             L.d("Wrote ${song.path}")
             return null
@@ -290,25 +283,15 @@ constructor(
 
         val byPath = library.songs.associateBy { it.path.resolve(context) }
         val byUid = library.songs.associateBy { it.uid }
-        // playlist uid -> new order. Applied one after the other: each rewrite replaces the whole
-        // library, so running them in parallel would lose some.
-        val rewrites = LinkedHashMap<Music.UID, List<Music.UID>>()
-        val replacements = HashMap<Music.UID, Song>()
-        for (fix in fixes) {
-            val edited = byPath[fix.path] ?: continue
-            if (edited.uid == fix.oldUid) continue
-            replacements[fix.oldUid] = edited
-            for ((playlistUid, order) in fix.playlists) {
-                rewrites[playlistUid] = rewrites[playlistUid] ?: order
-            }
-        }
+        val rewrites = PlaylistRelink.plan(fixes, byPath, byUid) { it.uid }
         if (rewrites.isEmpty()) return
         scope.launch {
-            for ((playlistUid, order) in rewrites) {
+            // One after the other: each rewrite replaces the whole library, so running them in
+            // parallel would lose some.
+            for ((playlistUid, songs) in rewrites) {
                 val playlist =
                     musicRepository.library?.playlists?.firstOrNull { it.uid == playlistUid }
                         ?: continue
-                val songs = order.mapNotNull { uid -> replacements[uid] ?: byUid[uid] }
                 L.d("Re-linking edited songs in playlist $playlistUid")
                 runCatching { musicRepository.rewritePlaylist(playlist, songs) }
                     .onFailure { L.e(it, "Unable to re-link playlist $playlistUid") }

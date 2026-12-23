@@ -51,12 +51,8 @@ class HiddenSongs @Inject constructor(@ApplicationContext private val context: C
      * A check against [entries] that builds the UID and path sets once, for running over a whole
      * library without scanning the list for every song.
      */
-    fun matcher(entries: List<Entry> = _entries.value): (Song) -> Boolean {
-        if (entries.isEmpty()) return { false }
-        val uids = entries.mapTo(HashSet()) { it.uid }
-        val paths = entries.mapTo(HashSet()) { it.path }
-        return { song -> song.uid.toString() in uids || song.path.resolve(context) in paths }
-    }
+    fun matcher(entries: List<Entry> = _entries.value): (Song) -> Boolean =
+        hiddenMatcher(entries, { it.uid.toString() }, { it.path.resolve(context) })
 
     fun hide(song: Song) {
         if (isHidden(song)) return
@@ -109,6 +105,18 @@ class HiddenSongs @Inject constructor(@ApplicationContext private val context: C
     private companion object {
         const val KEY = "entries"
     }
+}
+
+/** Checks if a song is in [entries] by its UID or its path. */
+internal fun <T> hiddenMatcher(
+    entries: List<HiddenSongs.Entry>,
+    uid: (T) -> String,
+    path: (T) -> String,
+): (T) -> Boolean {
+    if (entries.isEmpty()) return { false }
+    val uids = entries.mapTo(HashSet()) { it.uid }
+    val paths = entries.mapTo(HashSet()) { it.path }
+    return { song -> uid(song) in uids || path(song) in paths }
 }
 
 /** Play counts of the visible library. */
