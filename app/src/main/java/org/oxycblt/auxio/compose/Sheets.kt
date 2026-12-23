@@ -479,47 +479,55 @@ fun BatchBar(
 ) {
     val shape = RoundedCornerShape(16.dp)
     val n = selected.size
-    Row(
+    Column(
         Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             .fillMaxWidth()
             .background(Z.fill, shape)
             .border(1.dp, Z.borderStrong, shape)
             .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    plural(R.plurals.ak_b_tracks_selected, n),
+                    style = sans(12, Z.fg, FontWeight.Medium),
+                )
+                Text(stringResource(R.string.ak_b_quick_curation), style = mono(11, Z.secondary))
+            }
             Text(
-                plural(R.plurals.ak_b_tracks_selected, n),
-                style = sans(12, Z.fg, FontWeight.Medium),
+                stringResource(R.string.ak_b_cancel),
+                style = mono(12, Z.secondary),
+                modifier = Modifier.clickable(onClick = onCancel).padding(8.dp),
             )
-            Text(stringResource(R.string.ak_b_quick_curation), style = mono(11, Z.secondary))
         }
-        Text(
-            stringResource(R.string.ak_b_cancel),
-            style = mono(12, Z.secondary),
-            modifier = Modifier.clickable(onClick = onCancel).padding(8.dp),
-        )
-        Text(
-            stringResource(R.string.ak_b_queue),
-            style = mono(12, if (n > 0) Z.soft else Z.faint),
-            modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
-        )
-        Text(
-            stringResource(R.string.ak_b_tags),
-            style = mono(12, if (n > 0) Z.soft else Z.faint),
-            modifier = Modifier.clickable { if (n > 0) onTags() }.padding(8.dp),
-        )
-        Text(
-            stringResource(R.string.ak_b_save_to_playlist),
-            style = sans(12, Z.onAccent, FontWeight.Medium),
-            modifier =
-                Modifier.background(
-                        if (n > 0) Z.accent else Z.accent.copy(alpha = 0.4f),
-                        RoundedCornerShape(12.dp),
-                    )
-                    .clickable { if (n > 0) onSave() }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.ak_b_queue),
+                style = mono(12, if (n > 0) Z.soft else Z.faint),
+                modifier = Modifier.clickable { if (n > 0) onQueue() }.padding(8.dp),
+            )
+            Text(
+                stringResource(R.string.ak_b_tags),
+                style = mono(12, if (n > 0) Z.soft else Z.faint),
+                modifier =
+                    Modifier.padding(end = 8.dp).clickable { if (n > 0) onTags() }.padding(8.dp),
+            )
+            Text(
+                stringResource(R.string.ak_b_save_to_playlist),
+                style = sans(12, Z.onAccent, FontWeight.Medium),
+                modifier =
+                    Modifier.background(
+                            if (n > 0) Z.accent else Z.accent.copy(alpha = 0.4f),
+                            RoundedCornerShape(12.dp),
+                        )
+                        .clickable { if (n > 0) onSave() }
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+            )
+        }
     }
 }
 

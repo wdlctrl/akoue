@@ -295,7 +295,7 @@ fun HomeScreen(
         }
 
         // Filter in the thumb zone, right above the mini player.
-        ConsoleSearch(query, onQuery, snapshot.totalSongs)
+        ConsoleSearch(query, onQuery, snapshot.totalSongs.takeUnless { loading })
     }
 }
 
@@ -432,7 +432,7 @@ fun EmptyState(text: String) {
 // Console search: "> filtrar 1.500 faixas, artistas..."  [ESC]
 
 @Composable
-private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) {
+private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int?) {
     var focused by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
@@ -473,7 +473,7 @@ private fun ConsoleSearch(query: String, onQuery: (String) -> Unit, total: Int) 
                 modifier = Modifier.padding(end = 8.dp),
             )
             Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
+                if (query.isEmpty() && total != null) {
                     Text(
                         stringResource(R.string.ak_c_filter_hint, formatCount(total)),
                         style = mono(14, Z.faint),
